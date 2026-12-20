@@ -8,20 +8,24 @@
         display: flex;
         align-items: center;
         height: 42px;
-        padding: 0 10px;
-        margin: 2px 0;
-        border-radius: 8px;
+        padding: 0 8px;
+        margin: 1px 0;
+        border-radius: 4px;
         cursor: pointer;
         color: var(--channels-default, #949ba4);
-        font-family: var(--font-primary, "gg sans", system-ui, sans-serif);
+        font-family: var(--font-primary, "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif);
         user-select: none;
         position: relative;
         z-index: 10;
-        transition: background .15s ease, color .15s ease;
+        transition: background-color .1s ease, color .1s ease;
       }
       #du-nav-item:hover {
-        background: var(--background-modifier-hover, rgba(255, 255, 255, .07));
-        color: var(--interactive-hover, #f2f3f5);
+        background: var(--background-modifier-hover, rgba(78, 80, 88, 0.3));
+        color: var(--interactive-hover, #dbdee1);
+      }
+      #du-nav-item:active {
+        background: var(--background-modifier-active, rgba(78, 80, 88, 0.48));
+        color: var(--interactive-active, #ffffff);
       }
       #du-nav-item .du-ico {
         display: flex;
@@ -31,140 +35,139 @@
         height: 32px;
         margin-right: 12px;
         flex: 0 0 auto;
-        color: #8b5cf6;
+        color: currentColor;
       }
       #du-nav-item .du-lbl {
-        font-size: 15px;
-        font-weight: 700;
+        font-size: 16px;
+        font-weight: 500;
         white-space: nowrap;
       }
       #dt-overlay {
         position: fixed;
         inset: 0;
-        background: rgba(8, 9, 12, .78);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
+        background: rgba(0, 0, 0, 0.7);
         z-index: 2147483647;
         display: none;
         align-items: center;
         justify-content: center;
         padding: 16px;
-        font-family: "gg sans", "Inter", "Segoe UI", system-ui, sans-serif;
+        font-family: var(--font-primary, "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif);
       }
       #dt-overlay.open {
         display: flex !important;
-        animation: dtFadeIn .18s ease-out;
+        animation: dtPopIn .15s cubic-bezier(0.2, 0.9, 0.3, 1.1);
       }
-      @keyframes dtFadeIn {
-        from { opacity: 0; transform: scale(.97); }
+      @keyframes dtPopIn {
+        from { opacity: 0; transform: scale(0.95); }
         to { opacity: 1; transform: scale(1); }
       }
       #dt-modal {
-        background: #141519;
-        color: #eceef2;
-        border-radius: 16px;
+        background: #313338;
+        color: #dbdee1;
+        border-radius: 8px;
         width: 100%;
         max-width: 440px;
-        box-shadow: 0 24px 60px rgba(0, 0, 0, .75), 0 0 0 1px rgba(255, 255, 255, .07);
+        box-shadow: 0 0 0 1px rgba(30, 31, 34, 0.6), 0 8px 24px rgba(0, 0, 0, 0.5);
         display: flex;
         flex-direction: column;
         max-height: 90vh;
         overflow: hidden;
       }
       #dt-header {
-        padding: 18px 20px;
-        border-bottom: 1px solid rgba(255, 255, 255, .07);
+        padding: 16px;
         display: flex;
         justify-content: space-between;
         align-items: center;
-        background: linear-gradient(180deg, #1b1d23 0%, #141519 100%);
       }
       #dt-header h2 {
         margin: 0;
-        font-size: 17px;
-        font-weight: 800;
-        letter-spacing: -.2px;
+        font-size: 20px;
+        font-weight: 700;
         display: flex;
         align-items: center;
-        gap: 10px;
-        color: #fff;
+        gap: 8px;
+        color: #f2f3f5;
       }
       #dt-header h2 svg {
-        color: #8b5cf6;
+        color: #b5bac1;
       }
       #dt-close {
-        background: rgba(255, 255, 255, .05);
-        border: 1px solid rgba(255, 255, 255, .06);
-        color: #9ca3af;
+        background: transparent;
+        border: none;
+        color: #80848e;
         cursor: pointer;
-        width: 30px;
-        height: 30px;
-        border-radius: 8px;
+        width: 32px;
+        height: 32px;
+        border-radius: 4px;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 20px;
+        font-size: 24px;
         line-height: 1;
-        transition: all .15s ease;
+        transition: color .15s ease;
       }
       #dt-close:hover {
-        background: rgba(239, 68, 68, .15);
-        border-color: rgba(239, 68, 68, .3);
-        color: #f87171;
+        color: #dbdee1;
       }
       #dt-body {
-        padding: 18px 20px 20px;
+        padding: 0 16px 16px;
         overflow-y: auto;
         display: flex;
         flex-direction: column;
-        gap: 16px;
+      }
+      .dt-divider {
+        height: 1px;
+        background: rgba(78, 80, 88, 0.48);
+        margin: 16px 0;
+        border: none;
       }
       .dt-group {
-        background: #1b1d23;
-        border: 1px solid rgba(255, 255, 255, .06);
-        border-radius: 12px;
-        padding: 15px;
+        display: flex;
+        flex-direction: column;
       }
       .dt-label {
         display: block;
-        margin-bottom: 10px;
-        font-size: 11px;
+        margin-bottom: 8px;
+        font-size: 12px;
         font-weight: 700;
         text-transform: uppercase;
-        color: #9ca3af;
-        letter-spacing: .7px;
+        color: #b5bac1;
+        letter-spacing: 0.02em;
       }
       .dt-input {
         width: 100%;
-        background: #111216;
-        border: 1px solid rgba(255, 255, 255, .08);
-        color: #f3f4f6;
-        padding: 11px 13px;
-        border-radius: 8px;
+        background: #1e1f22;
+        border: none;
+        color: #dbdee1;
+        padding: 10px 12px;
+        border-radius: 4px;
         box-sizing: border-box;
         font-family: inherit;
-        font-size: 13.5px;
+        font-size: 14px;
         outline: none;
-        transition: border-color .18s ease, box-shadow .18s ease;
         margin-bottom: 10px;
       }
       .dt-input::placeholder {
-        color: #525866;
+        color: #87898c;
       }
       .dt-input:focus {
-        border-color: #8b5cf6;
-        box-shadow: 0 0 0 3px rgba(139, 92, 246, .18);
+        outline: 2px solid #00a8fc;
+        outline-offset: -2px;
+      }
+      textarea.dt-input {
+        resize: vertical;
+        min-height: 76px;
       }
       #dt-token {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-family: var(--font-code, "gg mono", "Source Code Pro", Consolas, monospace);
         letter-spacing: 2px;
-        color: #a78bfa;
+        color: #dbdee1;
         text-align: center;
-        font-weight: 700;
+        font-weight: 600;
         user-select: none;
       }
       #dt-token::placeholder {
-        font-family: "gg sans", system-ui, sans-serif;
+        font-family: var(--font-primary, "gg sans", system-ui, sans-serif);
         letter-spacing: normal;
         font-weight: 400;
       }
@@ -173,57 +176,58 @@
         gap: 8px;
       }
       .dt-btn {
-        background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-        color: #fff;
+        background: #5865f2;
+        color: #ffffff;
         border: none;
-        padding: 11px 14px;
-        border-radius: 8px;
+        padding: 10px 16px;
+        border-radius: 3px;
         cursor: pointer;
-        font-weight: 600;
-        font-size: 13.5px;
+        font-weight: 500;
+        font-size: 14px;
+        line-height: 16px;
         width: 100%;
-        transition: filter .18s ease, transform .1s ease;
-        box-shadow: 0 4px 14px rgba(139, 92, 246, .25);
+        transition: background-color .17s ease;
       }
       .dt-btn:hover {
-        filter: brightness(1.1);
+        background: #4752c4;
       }
       .dt-btn:active {
-        transform: scale(.985);
+        background: #3c45a5;
       }
       .dt-btn.secondary {
-        background: #262932;
-        border: 1px solid rgba(255, 255, 255, .08);
-        color: #d1d5db;
-        box-shadow: none;
+        background: #4e5058;
+        color: #ffffff;
       }
       .dt-btn.secondary:hover {
-        background: #2f333e;
-        color: #fff;
+        background: #6d6f78;
+      }
+      .dt-btn.secondary:active {
+        background: #80848e;
+      }
+      #dt-footer {
+        background: #2b2d31;
+        padding: 14px 16px;
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 10px;
       }
       .dt-status {
-        margin-top: 10px;
-        font-size: 12.5px;
+        margin-top: 8px;
+        font-size: 12px;
         font-weight: 500;
-        text-align: center;
       }
       .dt-status:empty {
         display: none;
       }
       .dt-success {
-        color: #34d399;
+        color: #23a55a;
       }
       .dt-error {
-        color: #f87171;
+        color: #f23f43;
       }
       .dt-loading {
-        color: #9ca3af;
-        animation: pulse 1.5s infinite;
-      }
-      @keyframes pulse {
-        0% { opacity: 1; }
-        50% { opacity: .45; }
-        100% { opacity: 1; }
+        color: #949ba4;
       }
     `;
 
@@ -280,26 +284,26 @@
             "Forçar Busca"
         ]);
         const tokenStatus = mk("div", { id: "dt-token-status", className: "dt-status dt-loading" }, [
-            "⏳ Aguardando captura automática..."
+            "Aguardando captura automática..."
         ]);
 
         const guildInput = mk("input", {
             id: "dt-guild",
             className: "dt-input",
             type: "text",
-            placeholder: "Server ID (Guild ID)"
+            placeholder: "ID do Servidor (Guild ID)"
         });
         const channelInput = mk("input", {
             id: "dt-channel",
             className: "dt-input",
             type: "text",
-            placeholder: "Channel ID"
+            placeholder: "ID do Canal (Channel ID)"
         });
         const msgInput = mk("textarea", {
             id: "dt-msg",
             className: "dt-input",
             rows: 3,
-            placeholder: "Digite a mensagem..."
+            placeholder: "Escreva sua mensagem..."
         });
         const sendBtn = mk("button", { id: "dt-send", className: "dt-btn" }, ["Enviar Mensagem"]);
         const sentStatus = mk("div", { id: "dt-sent-status", className: "dt-status" });
@@ -318,15 +322,16 @@
                         mk("div", { className: "dt-row-btns" }, [copyBtn, forceBtn]),
                         tokenStatus
                     ]),
+                    mk("hr", { className: "dt-divider" }),
                     mk("div", { className: "dt-group" }, [
                         mk("label", { className: "dt-label" }, ["Enviar Mensagem"]),
                         guildInput,
                         channelInput,
                         msgInput,
-                        sendBtn,
                         sentStatus
                     ])
-                ])
+                ]),
+                mk("div", { id: "dt-footer" }, [sendBtn])
             ])
         ]);
         doc.body.appendChild(overlay);
@@ -459,20 +464,20 @@
             if (match && match[1]) {
                 setToken(match[1]);
             } else {
-                tokenStatus.textContent = "❌ Token não encontrado após busca manual.";
+                tokenStatus.textContent = "Token não encontrado após busca manual.";
                 tokenStatus.className = "dt-status dt-error";
             }
         };
         copyBtn.onclick = async () => {
             if (!capturedToken) {
-                tokenStatus.textContent = "⚠️ Nenhum token capturado para copiar.";
+                tokenStatus.textContent = "Nenhum token capturado para copiar.";
                 tokenStatus.className = "dt-status dt-error";
                 return;
             }
             try {
                 await navigator.clipboard.writeText(capturedToken);
                 const prev = copyBtn.textContent;
-                copyBtn.textContent = "Copiado! ✅";
+                copyBtn.textContent = "Copiado!";
                 setTimeout(() => (copyBtn.textContent = prev), 2000);
             } catch (e) {
                 alert("Erro ao copiar.");
@@ -483,7 +488,7 @@
             const cv = channelInput.value.trim();
             const mv = msgInput.value.trim();
             if (!gv || !cv || !mv) {
-                sentStatus.textContent = "Preencha Server ID, Channel ID e a Mensagem.";
+                sentStatus.textContent = "Preencha ID do Servidor, ID do Canal e a Mensagem.";
                 sentStatus.className = "dt-status dt-error";
                 return;
             }
@@ -508,11 +513,11 @@
                     const err = await res.json();
                     throw new Error(err.message || "Erro " + res.status);
                 }
-                sentStatus.textContent = "✅ Enviado com sucesso!";
+                sentStatus.textContent = "Mensagem enviada com sucesso.";
                 sentStatus.className = "dt-status dt-success";
                 msgInput.value = "";
             } catch (err) {
-                sentStatus.textContent = "❌ Erro: " + err.message;
+                sentStatus.textContent = "Erro: " + err.message;
                 sentStatus.className = "dt-status dt-error";
             }
         };
