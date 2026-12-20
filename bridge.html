@@ -18,19 +18,16 @@
       }
 
       async function getFreshFile(path) {
-        const apiHost = "https://" + "https://github.com" + "/repos/";
-        const apiUrl = apiHost + USER + "/" + REPO + "/contents/" + path + "?ref=" + BRANCH + "&t=" + Date.now();
+        const apiUrl = `https://github.com{USER}/${REPO}/contents/${path}?ref=${BRANCH}&t=${Date.now()}`;
         try {
           const apiRes = await fetch(apiUrl, {
-            headers: { Accept: "application/vnd.github.v3.raw" },
-            cache: "no-store"
+            headers: { Accept: "application/vnd.github.v3.raw" }
           });
           if (apiRes.ok) return await apiRes.text();
         } catch (_) {}
 
-        const rawHost = "https://" + "https://githubusercontent.com" + "/";
-        const rawUrl = rawHost + USER + "/" + REPO + "/" + BRANCH + "/" + path + "?t=" + Date.now();
-        const rawRes = await fetch(rawUrl, { cache: "no-store" });
+        const rawUrl = `https://githubusercontent.com{USER}/${REPO}/${BRANCH}/${path}?t=${Date.now()}`;
+        const rawRes = await fetch(rawUrl);
         if (!rawRes.ok) throw new Error("Erro HTTP " + rawRes.status);
         return await rawRes.text();
       }
