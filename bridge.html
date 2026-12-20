@@ -3,15 +3,34 @@
 <head><meta charset="utf-8"><title>Atualizando TacyWeb...</title></head>
 <body style="background:#1e1f22;color:#dbdee1;font-family:monospace;padding:20px;margin:0;display:flex;flex-direction:column;gap:12px">
   <div id="msg" style="font-size:15px;font-weight:bold;color:#fff">Verificando atualização do TacyWeb...</div>
-  <pre id="logs" style="background:#111214;border:1px solid #2b2d31;border-radius:8px;padding:12px;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-all;margin:0;color:#949ba4"></pre>
+  <pre id="logs" style="background:#111214;border:1px solid #2b2d31;border-radius:8px;padding:12px;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-all;margin:0;color:#949ba4;max-height:70vh;overflow-y:auto"></pre>
+  <button id="closeBtn" onclick="window.close()" style="display:none;background:#5865f2;color:#fff;border:none;padding:10px 14px;border-radius:6px;cursor:pointer;font-weight:bold;font-family:sans-serif;align-self:flex-start">Fechar janela agora</button>
   <script>
     (async () => {
       const msg = document.getElementById("msg");
       const logsEl = document.getElementById("logs");
+      const closeBtn = document.getElementById("closeBtn");
+      const CLOSE_DELAY_SEC = 12;
+
       const log = (txt) => {
         const line = `[${new Date().toLocaleTimeString()}] ${txt}`;
         console.log("[TacyWeb Bridge]", txt);
         logsEl.textContent += line + "\n";
+      };
+
+      const closeWithCountdown = (label) => {
+        closeBtn.style.display = "inline-block";
+        let left = CLOSE_DELAY_SEC;
+        msg.textContent = `${label} (fechando em ${left}s...)`;
+        const timer = setInterval(() => {
+          left--;
+          if (left <= 0) {
+            clearInterval(timer);
+            window.close();
+          } else {
+            msg.textContent = `${label} (fechando em ${left}s...)`;
+          }
+        }, 1000);
       };
 
       const params = new URLSearchParams(location.search);
@@ -25,22 +44,22 @@
       log(`Versão no cliente: "${clientVer || "nenhuma"}"`);
 
       if (!window.opener) {
+        msg.style.color = "#f0b232";
         msg.textContent = "Abra este link através do favorito dentro do app.";
-        log("ERRO: window.opener ausente.");
+        log("AVISO: window.opener ausente (aba aberta diretamente).");
+        closeBtn.style.display = "inline-block";
         return;
       }
 
-      // Diagnostica se é CORS, bloqueio de extensão, DNS ou repositório privado
       async function diagnoseFetchError(url) {
         try {
           await fetch(url, { mode: "no-cors" });
-          return "Servidor respondeu, mas bloqueou CORS (ou uma extensão/CSP barrou a leitura).";
+          return "Servidor respondeu, mas bloqueou CORS (ou extensão/CSP barrou a leitura).";
         } catch (_) {
-          return "Falha total de conexão: sem internet, DNS bloqueado, URL inválida ou adblocker bloqueando o domínio.";
+          return "Falha de conexão: sem internet, DNS/adblocker bloqueando ou URL inválida.";
         }
       }
 
-      // Tenta 4 rotas diferentes em ordem até uma funcionar
       async function getFreshFile(path) {
         const ts = Date.now();
         const sources = [
@@ -92,7 +111,7 @@
         if (clientVer && clientVer === version) {
           log(`Já está na v${version}. Liberando painel...`);
           window.opener.postMessage({ tw: "ok", version }, "*");
-          window.close();
+          closeWithCountdown(`TacyWeb v${version} já está atualizado!`);
           return;
         }
 
@@ -101,13 +120,13 @@
         log(`tacyweb.js baixado (${code.length} bytes).`);
 
         window.opener.postMessage({ tw: "update", version, code }, "*");
-        msg.textContent = "Atualizado para v" + version + "! Pode fechar esta aba.";
-        log("Concluído! Fechando janela...");
-        setTimeout(() => window.close(), 600);
+        log("postMessage enviado ao app com sucesso!");
+        closeWithCountdown(`Atualizado para v${version}!`);
       } catch (e) {
         msg.style.color = "#f23f43";
         msg.textContent = "Erro ao verificar atualização: " + e.message;
         log(`FALHA FINAL: ${e.message}`);
+        closeBtn.style.display = "inline-block";
       }
     })();
   </script>
