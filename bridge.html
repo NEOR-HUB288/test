@@ -8,16 +8,36 @@
       const msg = document.getElementById("msg");
       const params = new URLSearchParams(location.search);
       const clientVer = params.get("v") || "";
-      const RAW = "https://githubusercontent.com";
+      const USER = "NEOR-HUB288";
+      const REPO = "test";
+      const BRANCH = "main";
 
       if (!window.opener) {
         msg.textContent = "Abra este link através do favorito dentro do app.";
         return;
       }
 
+      // Lê o arquivo direto da API do GitHub (sem cache de CDN) com fallback para raw
+      async function getFreshFile(path) {
+        try {
+          const apiRes = await fetch(
+            `https://github.com{USER}/${REPO}/contents/${path}?ref=${BRANCH}&t=${Date.now()}`,
+            { headers: { Accept: "application/vnd.github.v3.raw" }, cache: "no-store" }
+          );
+          if (apiRes.ok) return await apiRes.text();
+        } catch (_) {}
+
+        const rawRes = await fetch(
+          `https://githubusercontent.com{USER}/${REPO}/${BRANCH}/${path}?t=${Date.now()}`,
+          { cache: "no-store" }
+        );
+        if (!rawRes.ok) throw new Error("Erro HTTP " + rawRes.status);
+        return await rawRes.text();
+      }
+
       try {
-        const vRes = await fetch(RAW + "/version.json?t=" + Date.now(), { cache: "no-store" });
-        const { version } = await vRes.json();
+        const vText = await getFreshFile("version.json");
+        const { version } = JSON.parse(vText);
 
         // Se já está na versão mais recente, libera o painel e fecha a aba
         if (clientVer && clientVer === version) {
@@ -28,8 +48,7 @@
 
         // Baixa o código novo e envia para salvar no armazenamento local do app
         msg.textContent = "Baixando versão " + version + "...";
-        const cRes = await fetch(RAW + "/tacyweb.js?t=" + Date.now(), { cache: "no-store" });
-        const code = await cRes.text();
+        const code = await getFreshFile("tacyweb.js");
 
         window.opener.postMessage({ tw: "update", version, code }, "*");
         msg.textContent = "Atualizado para v" + version + "! Pode fechar esta aba.";
