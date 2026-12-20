@@ -21,48 +21,76 @@
       const BRANCH = "main";
 
       log(`Origem: ${location.href}`);
-      log(`Versão instalada no cliente: "${clientVer || "nenhuma"}"`);
+      log(`Online: ${navigator.onLine ? "Sim" : "Não"}`);
+      log(`Versão no cliente: "${clientVer || "nenhuma"}"`);
 
       if (!window.opener) {
         msg.textContent = "Abra este link através do favorito dentro do app.";
-        log("ERRO: window.opener não encontrado (aba aberta diretamente).");
+        log("ERRO: window.opener ausente.");
         return;
       }
 
+      // Diagnostica se é CORS, bloqueio de extensão, DNS ou repositório privado
+      async function diagnoseFetchError(url) {
+        try {
+          await fetch(url, { mode: "no-cors" });
+          return "Servidor respondeu, mas bloqueou CORS (ou uma extensão/CSP barrou a leitura).";
+        } catch (_) {
+          return "Falha total de conexão: sem internet, DNS bloqueado, URL inválida ou adblocker bloqueando o domínio.";
+        }
+      }
+
+      // Tenta 4 rotas diferentes em ordem até uma funcionar
       async function getFreshFile(path) {
         const ts = Date.now();
-        const apiUrl = ["https:/", "https://github.com", "repos", USER, REPO, "contents", `${path}?ref=${BRANCH}&t=${ts}`].join("/");
-        log(`1) Tentando API GitHub: ${apiUrl}`);
-        try {
-          const apiRes = await fetch(apiUrl, {
-            headers: { Accept: "application/vnd.github.v3.raw" }
-          });
-          log(`   -> Resposta API: HTTP ${apiRes.status} (${apiRes.statusText})`);
-          if (apiRes.ok) return await apiRes.text();
-        } catch (err) {
-          log(`   -> Falha na API: ${err.name}: ${err.message}`);
-        }
+        const sources = [
+          {
+            name: "1) API GitHub",
+            url: `https://github.com{USER}/${REPO}/contents/${path}?ref=${BRANCH}&t=${ts}`,
+            opts: { headers: { Accept: "application/vnd.github.v3.raw" } }
+          },
+          {
+            name: "2) Raw GitHub",
+            url: `https://githubusercontent.com{USER}/${REPO}/${BRANCH}/${path}?t=${ts}`,
+            opts: {}
+          },
+          {
+            name: "3) CDN jsDelivr",
+            url: `https://jsdelivr.net{USER}/${REPO}@${BRANCH}/${path}?t=${ts}`,
+            opts: {}
+          },
+          {
+            name: "4) Local GitHub Pages (./)",
+            url: `./${path}?t=${ts}`,
+            opts: {}
+          }
+        ];
 
-        const rawUrl = ["https:/", "https://githubusercontent.com", USER, REPO, BRANCH, `${path}?t=${ts}`].join("/");
-        log(`2) Tentando Raw GitHub: ${rawUrl}`);
-        try {
-          const rawRes = await fetch(rawUrl);
-          log(`   -> Resposta Raw: HTTP ${rawRes.status} (${rawRes.statusText})`);
-          if (!rawRes.ok) throw new Error(`HTTP ${rawRes.status} (${rawRes.statusText})`);
-          return await rawRes.text();
-        } catch (err) {
-          log(`   -> Falha no Raw: ${err.name}: ${err.message}`);
-          throw err;
+        for (const src of sources) {
+          log(`${src.name} -> ${src.url}`);
+          try {
+            const res = await fetch(src.url, src.opts);
+            log(`   HTTP ${res.status} (${res.statusText || "OK"})`);
+            if (res.ok) return await res.text();
+            if (res.status === 404) {
+              log(`   -> Arquivo "${path}" não encontrado (ou repositório privado).`);
+            }
+          } catch (err) {
+            const detail = await diagnoseFetchError(src.url);
+            log(`   -> Erro (${err.name}): ${err.message}`);
+            log(`   -> Diagnóstico: ${detail}`);
+          }
         }
+        throw new Error("Todas as 4 fontes falharam ao baixar " + path);
       }
 
       try {
         const vText = await getFreshFile("version.json");
-        log(`Conteúdo version.json: ${vText.trim()}`);
+        log(`version.json lido: ${vText.trim()}`);
         const { version } = JSON.parse(vText);
 
         if (clientVer && clientVer === version) {
-          log(`Versão ${version} já está atualizada. Liberando painel...`);
+          log(`Já está na v${version}. Liberando painel...`);
           window.opener.postMessage({ tw: "ok", version }, "*");
           window.close();
           return;
@@ -70,16 +98,16 @@
 
         msg.textContent = "Baixando versão " + version + "...";
         const code = await getFreshFile("tacyweb.js");
-        log(`tacyweb.js baixado com sucesso (${code.length} bytes).`);
+        log(`tacyweb.js baixado (${code.length} bytes).`);
 
         window.opener.postMessage({ tw: "update", version, code }, "*");
         msg.textContent = "Atualizado para v" + version + "! Pode fechar esta aba.";
-        log("postMessage enviado ao app. Fechando janela...");
+        log("Concluído! Fechando janela...");
         setTimeout(() => window.close(), 600);
       } catch (e) {
         msg.style.color = "#f23f43";
         msg.textContent = "Erro ao verificar atualização: " + e.message;
-        log(`FALHA FINAL: ${e.stack || e.message}`);
+        log(`FALHA FINAL: ${e.message}`);
       }
     })();
   </script>
