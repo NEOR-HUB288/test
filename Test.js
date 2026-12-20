@@ -1,9 +1,10 @@
-javascript: (async () => {
-    // --- CONFIGURAÇÃO E UTILITÁRIOS ---
-    const d = document;
-    
-    // Estilos CSS modernos e limpos
-    const css = `
+javascript: (function () {
+    try {
+        // --- CONFIGURAÇÃO E UTILITÁRIOS ---
+        const d = document;
+
+        // Estilos CSS modernos e limpos
+        const css = `
         #dt-overlay {
             position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8);
             backdrop-filter: blur(5px); z-index: 2147483647;
@@ -49,26 +50,26 @@ javascript: (async () => {
         #dt-func-list div { padding: 2px 0; word-break: break-all; }
     `;
 
-    // Injeta CSS
-    if (!d.getElementById('dt-styles')) {
-        const s = d.createElement('style');
-        s.id = 'dt-styles';
-        s.textContent = css;
-        d.head.appendChild(s);
-    };
+        // Injeta CSS
+        if (!d.getElementById('dt-styles')) {
+            const s = d.createElement('style');
+            s.id = 'dt-styles';
+            s.textContent = css;
+            d.head.appendChild(s);
+        };
 
-    // Remove se já existir para evitar duplicação
-    const oldOverlay = d.getElementById('dt-overlay');
-    if (oldOverlay) oldOverlay.remove();
+        // Remove se já existir para evitar duplicação
+        const oldOverlay = d.getElementById('dt-overlay');
+        if (oldOverlay) oldOverlay.remove();
 
-    const overlay = d.createElement('div');
-    overlay.id = 'dt-overlay';
-    
-    const modal = d.createElement('div');
-    modal.id = 'dt-modal';
-    
-    // Estrutura HTML
-    modal.innerHTML = `
+        const overlay = d.createElement('div');
+        overlay.id = 'dt-overlay';
+
+        const modal = d.createElement('div');
+        modal.id = 'dt-modal';
+
+        // Estrutura HTML
+        modal.innerHTML = `
         <div id="dt-header">
             <h2>🛠️ Discord Toolkit</h2>
             <button id="dt-close">×</button>
@@ -96,120 +97,123 @@ javascript: (async () => {
         </div>
     `;
 
-    overlay.appendChild(modal);
-    d.body.appendChild(overlay);
+        overlay.appendChild(modal);
+        d.body.appendChild(overlay);
 
-    // Fechar modal
-    d.getElementById('dt-close').onclick = () => overlay.remove();
-    overlay.onclick = (e) => { if(e.target === overlay) overlay.remove(); };
+        // Fechar modal
+        d.getElementById('dt-close').onclick = () => overlay.remove();
+        overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
 
-    // --- LÓGICA DE EXTRAÇÃO DE TOKEN ---
-    function getToken() {
-        // Tenta pegar do objeto global padrão do Discord
-        try {
-            return window.XHR ? window.XHR.open.toString().match(/"X-Token":"([^"]+)"/)?.[1] : null;
-        } catch (e) {};
+        // --- LÓGICA DE EXTRAÇÃO DE TOKEN ---
+        function getToken() {
+            // Tenta pegar do objeto global padrão do Discord
+            try {
+                return window.XHR ? window.XHR.open.toString().match(/"X-Token":"([^"]+)"/)?.[1] : null;
+            } catch (e) { };
 
-        // Método Regex robusto (varre window inteira)
-        const allVars = Object.values(window);
-        for (let obj of allVars) {
-            if (obj && typeof obj === 'object') {
-                // O token geralmente começa com "MTI..." ou "NT..."
-                const tokenMatch = JSON.stringify(obj).match(/"token":"([a-zA-Z0-9_\-\.]+)"/);
-                if (tokenMatch) return tokenMatch[1];
-                
-                // Tentativa alternativa buscando propriedade direta
-                if (obj.token && (obj.token.startsWith("MT") || obj.token.startsWith("NT"))) {
-                    return obj.token;
+            // Método Regex robusto (varre window inteira)
+            const allVars = Object.values(window);
+            for (let obj of allVars) {
+                if (obj && typeof obj === 'object') {
+                    // O token geralmente começa com "MTI..." ou "NT..."
+                    const tokenMatch = JSON.stringify(obj).match(/"token":"([a-zA-Z0-9_\-\.]+)"/);
+                    if (tokenMatch) return tokenMatch[1];
+
+                    // Tentativa alternativa buscando propriedade direta
+                    if (obj.token && (obj.token.startsWith("MT") || obj.token.startsWith("NT"))) {
+                        return obj.token;
+                    };
                 };
             };
-        };
-        return null;
-    };
-
-    let token = getToken();
-    const tokenInput = d.getElementById('dt-token');
-    
-    if (token) {
-        tokenInput.value = token;
-    } else {
-        tokenInput.value = "Token não encontrado automaticamente. Tente recarregar o Discord.";
-        tokenInput.style.color = "#f04747";
-    };
-
-    // --- LÓGICA DE ENVIO DE MENSAGENS ---
-    d.getElementById('dt-send').onclick = async () => {
-        const statusEl = d.getElementById('dt-sent-status');
-        const gId = d.getElementById('dt-guild').value.trim();
-        const cId = d.getElementById('dt-channel').value.trim();
-        const msg = d.getElementById('dt-msg').value.trim();
-
-        if (!gId || !cId || !msg) {
-            statusEl.textContent = "Preencha Server ID, Channel ID e a Mensagem.";
-            statusEl.className = "dt-status dt-error";
-            return;
+            return null;
         };
 
-        statusEl.textContent = "Enviando...";
-        
-        try {
-            const res = await fetch(`https://discord.com/api/v9/channels/${cId}/messages`, {
-                method: "POST",
-                headers: {
-                    "Authorization": token,
-                    "Content-Type": "application/json",
-                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-                },
-                body: JSON.stringify({ content: msg })
-            });
+        let token = getToken();
+        const tokenInput = d.getElementById('dt-token');
 
-            if (res.ok) {
-                statusEl.textContent = "✅ Enviado com sucesso!";
-                statusEl.className = "dt-status dt-success";
-                d.getElementById('dt-msg').value = ""; // Limpa campo
-            } else {
-                const errData = await res.json();
-                throw new Error(errData.message || `Erro ${res.status}`);
-            };
-        } catch (err) {
-            statusEl.textContent = `❌ Erro: ${err.message}`;
-            statusEl.className = "dt-status dt-error";
-        };
-    };
-
-    // --- LISTAR FUNÇÕES ---
-    d.getElementById('dt-show-func').onclick = () => {
-        const list = d.getElementById('dt-func-list');
-        if (list.style.display === 'block') {
-            list.style.display = 'none';
-            return;
-        };
-        
-        list.innerHTML = '';
-        // Pega funções expostas no escopo do webpack/discord
-        const scripts = Array.from(d.querySelectorAll('script')).map(s => s.textContent).join('\n');
-        const regex = /function\s+([a-zA-Z_$][0-9a-zA-Z_$]*)\s*\(/g;
-        let match;
-        const found = new Set();
-        
-        while ((match = regex.exec(scripts)) !== null) {
-            if(match[1].length > 3) found.add(match[1]);
-        };
-        
-        // Também tenta pegar do prototype do window
-        Object.getOwnPropertyNames(window).forEach(k => {
-             if(typeof window[k] === 'function' && k.length > 3) found.add(k);
-        });
-
-        if(found.size === 0) {
-            list.innerHTML = '<div>Nenhuma função pública encontrada.</div>';
+        if (token) {
+            tokenInput.value = token;
         } else {
-            found.forEach(fn => {
-                const div = d.createElement('div');
-                div.textContent = fn;
-                list.appendChild(div);
+            tokenInput.value = "Token não encontrado automaticamente. Tente recarregar o Discord.";
+            tokenInput.style.color = "#f04747";
+        };
+
+        // --- LÓGICA DE ENVIO DE MENSAGENS ---
+        d.getElementById('dt-send').onclick = async () => {
+            const statusEl = d.getElementById('dt-sent-status');
+            const gId = d.getElementById('dt-guild').value.trim();
+            const cId = d.getElementById('dt-channel').value.trim();
+            const msg = d.getElementById('dt-msg').value.trim();
+
+            if (!gId || !cId || !msg) {
+                statusEl.textContent = "Preencha Server ID, Channel ID e a Mensagem.";
+                statusEl.className = "dt-status dt-error";
+                return;
+            };
+
+            statusEl.textContent = "Enviando...";
+
+            try {
+                const res = await fetch(`https://discord.com/api/v9/channels/${cId}/messages`, {
+                    method: "POST",
+                    headers: {
+                        "Authorization": token,
+                        "Content-Type": "application/json",
+                        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+                    },
+                    body: JSON.stringify({ content: msg })
+                });
+
+                if (res.ok) {
+                    statusEl.textContent = "✅ Enviado com sucesso!";
+                    statusEl.className = "dt-status dt-success";
+                    d.getElementById('dt-msg').value = ""; // Limpa campo
+                } else {
+                    const errData = await res.json();
+                    throw new Error(errData.message || `Erro ${res.status}`);
+                };
+            } catch (err) {
+                statusEl.textContent = `❌ Erro: ${err.message}`;
+                statusEl.className = "dt-status dt-error";
+            };
+        };
+
+        // --- LISTAR FUNÇÕES ---
+        d.getElementById('dt-show-func').onclick = () => {
+            const list = d.getElementById('dt-func-list');
+            if (list.style.display === 'block') {
+                list.style.display = 'none';
+                return;
+            };
+
+            list.innerHTML = '';
+            // Pega funções expostas no escopo do webpack/discord
+            const scripts = Array.from(d.querySelectorAll('script')).map(s => s.textContent).join('\n');
+            const regex = /function\s+([a-zA-Z_$][0-9a-zA-Z_$]*)\s*\(/g;
+            let match;
+            const found = new Set();
+
+            while ((match = regex.exec(scripts)) !== null) {
+                if (match[1].length > 3) found.add(match[1]);
+            };
+
+            // Também tenta pegar do prototype do window
+            Object.getOwnPropertyNames(window).forEach(k => {
+                if (typeof window[k] === 'function' && k.length > 3) found.add(k);
             });
-        }
-        list.style.display = 'block';
-    };
+
+            if (found.size === 0) {
+                list.innerHTML = '<div>Nenhuma função pública encontrada.</div>';
+            } else {
+                found.forEach(fn => {
+                    const div = d.createElement('div');
+                    div.textContent = fn;
+                    list.appendChild(div);
+                });
+            }
+            list.style.display = 'block';
+        };
+    } catch (e) {
+        console.error("Erro no bookmarklet:", e);
+    }
 })();
