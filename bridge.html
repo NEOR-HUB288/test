@@ -64,7 +64,7 @@
           return;
         }
 
-        const delaySec = Math.max(0, Number(cfg.delaySeconds ?? 10));
+        const delaySec = Math.max(0, Number(cfg.delaySeconds ?? 0));
         if (delaySec === 0) {
           msg.textContent = `${label} (fechando...)`;
           try { window.close(); } catch (_) {}
@@ -91,7 +91,7 @@
         log(`Config: ${cfgText.trim()}`);
         const cfg = JSON.parse(cfgText);
         const autoClose = cfg.autoClose === true;
-        const delaySeconds = Math.max(0, Number(cfg.delaySeconds ?? 10));
+        const delaySeconds = Math.max(0, Number(cfg.delaySeconds ?? 0));
 
         if (clientVer && clientVer === cfg.version) {
           window.opener.postMessage({ tw: "ok", version: cfg.version, autoClose, delaySeconds }, "*");
