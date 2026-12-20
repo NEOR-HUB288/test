@@ -2,9 +2,9 @@
 <html>
 <head><meta charset="utf-8"><title>Atualizando TacyWeb...</title></head>
 <body style="background:#1e1f22;color:#dbdee1;font-family:monospace;padding:20px;margin:0;display:flex;flex-direction:column;gap:12px">
-  <div id="msg" style="font-size:15px;font-weight:bold;color:#fff">Verificando atualização do TacyWeb...</div>
+  <div id="msg" style="font-size:16px;font-weight:bold;color:#fff">Verificando atualização do TacyWeb...</div>
   <pre id="logs" style="background:#111214;border:1px solid #2b2d31;border-radius:8px;padding:12px;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-all;margin:0;color:#949ba4;max-height:70vh;overflow-y:auto"></pre>
-  <button id="closeBtn" onclick="window.close()" style="background:#5865f2;color:#fff;border:none;padding:10px 14px;border-radius:6px;cursor:pointer;font-weight:bold;font-family:sans-serif;align-self:flex-start">Fechar janela</button>
+  <button id="closeBtn" onclick="window.close()" style="background:#5865f2;color:#fff;border:none;padding:10px 16px;border-radius:6px;cursor:pointer;font-weight:bold;font-family:sans-serif;align-self:flex-start">Fechar agora</button>
   <script>
     (async () => {
       const msg = document.getElementById("msg");
@@ -12,7 +12,6 @@
 
       const log = (txt) => {
         const line = `[${new Date().toLocaleTimeString()}] ${txt}`;
-        console.log("[TacyWeb Bridge]", txt);
         logsEl.textContent += line + "\n";
       };
 
@@ -22,126 +21,83 @@
       const REPO = "test";
       const BRANCH = "main";
 
-      log(`Origem: ${location.href}`);
-      log(`Online: ${navigator.onLine ? "Sim" : "Não"}`);
-      log(`Versão no cliente: "${clientVer || "nenhuma"}"`);
-
       if (!window.opener) {
         msg.style.color = "#f0b232";
         msg.textContent = "Abra este link através do favorito dentro do app.";
-        log("AVISO: window.opener ausente (aba aberta diretamente).");
         return;
-      }
-
-      async function diagnoseFetchError(url) {
-        try {
-          await fetch(url, { mode: "no-cors" });
-          return "Servidor respondeu, mas bloqueou CORS (ou extensão/CSP barrou a leitura).";
-        } catch (_) {
-          return "Falha de conexão: sem internet, DNS/adblocker bloqueando ou URL inválida.";
-        }
       }
 
       async function getFreshFile(path) {
         const ts = Date.now();
         const sources = [
           {
-            name: "1) API GitHub",
+            name: "API GitHub",
             url: `https://github.com{USER}/${REPO}/contents/${path}?ref=${BRANCH}&t=${ts}`,
             opts: { headers: { Accept: "application/vnd.github.v3.raw" } }
           },
           {
-            name: "2) Raw GitHub",
+            name: "Raw GitHub",
             url: `https://githubusercontent.com{USER}/${REPO}/${BRANCH}/${path}?t=${ts}`,
             opts: {}
           },
           {
-            name: "3) CDN jsDelivr",
-            url: `https://jsdelivr.net{USER}/${REPO}@${BRANCH}/${path}?t=${ts}`,
-            opts: {}
-          },
-          {
-            name: "4) Local GitHub Pages (./)",
+            name: "Local GitHub Pages",
             url: `./${path}?t=${ts}`,
             opts: {}
           }
         ];
 
         for (const src of sources) {
-          log(`${src.name} -> ${src.url}`);
+          log(`Buscando ${path} via ${src.name}...`);
           try {
             const res = await fetch(src.url, src.opts);
-            log(`   HTTP ${res.status} (${res.statusText || "OK"})`);
             if (res.ok) return await res.text();
-            if (res.status === 404) {
-              log(`   -> Arquivo "${path}" não encontrado (ou repositório privado).`);
-            }
-          } catch (err) {
-            const detail = await diagnoseFetchError(src.url);
-            log(`   -> Erro (${err.name}): ${err.message}`);
-            log(`   -> Diagnóstico: ${detail}`);
-          }
+          } catch (_) {}
         }
-        throw new Error("Todas as 4 fontes falharam ao baixar " + path);
+        throw new Error("Não foi possível baixar " + path);
       }
 
       function finishWindow(label, cfg) {
         msg.style.color = "#23a55a";
-        const autoClose = cfg && cfg.autoClose === true;
-        const delaySec = Math.max(1, Number(cfg && cfg.delaySeconds) || 5);
-
-        if (!autoClose) {
-          msg.textContent = `${label} (autoClose = false: clique no botão para fechar)`;
-          log("Janela mantida aberta conforme config.json (autoClose: false).");
+        if (!cfg || cfg.autoClose !== true) {
+          msg.textContent = `${label} (autoClose = false)`;
           return;
         }
 
-        const endAt = Date.now() + delaySec * 1000;
-        const tick = () => {
-          const left = Math.ceil((endAt - Date.now()) / 1000);
+        const delaySec = Math.max(1, Number(cfg.delaySeconds) || 10);
+        const start = performance.now();
+        const totalMs = delaySec * 1000;
+
+        const timer = setInterval(() => {
+          const left = Math.ceil((totalMs - (performance.now() - start)) / 1000);
           if (left <= 0) {
+            clearInterval(timer);
             window.close();
           } else {
             msg.textContent = `${label} (fechando em ${left}s...)`;
-            setTimeout(tick, 250);
           }
-        };
-        tick();
+        }, 200);
       }
 
       try {
-        let cfgText;
-        try {
-          cfgText = await getFreshFile("config.json");
-        } catch (_) {
-          log("config.json não encontrado, tentando fallback para version.json...");
-          cfgText = await getFreshFile("version.json");
-        }
-
-        log(`Config lida: ${cfgText.trim()}`);
+        const cfgText = await getFreshFile("config.json");
+        log(`Config: ${cfgText.trim()}`);
         const cfg = JSON.parse(cfgText);
-        const version = cfg.version;
 
-        if (!version) throw new Error("Campo 'version' ausente no JSON.");
-
-        if (clientVer && clientVer === version) {
-          log(`Já está na v${version}. Liberando painel...`);
-          window.opener.postMessage({ tw: "ok", version }, "*");
-          finishWindow(`TacyWeb v${version} já está atualizado!`, cfg);
+        if (clientVer && clientVer === cfg.version) {
+          window.opener.postMessage({ tw: "ok", version: cfg.version }, "*");
+          finishWindow(`TacyWeb v${cfg.version} já está atualizado!`, cfg);
           return;
         }
 
-        msg.textContent = "Baixando versão " + version + "...";
+        msg.textContent = "Baixando versão " + cfg.version + "...";
         const code = await getFreshFile("tacyweb.js");
-        log(`tacyweb.js baixado (${code.length} bytes).`);
-
-        window.opener.postMessage({ tw: "update", version, code }, "*");
-        log("postMessage enviado ao app com sucesso!");
-        finishWindow(`Atualizado para v${version}!`, cfg);
+        window.opener.postMessage({ tw: "update", version: cfg.version, code }, "*");
+        finishWindow(`Atualizado para v${cfg.version}!`, cfg);
       } catch (e) {
         msg.style.color = "#f23f43";
-        msg.textContent = "Erro ao verificar atualização: " + e.message;
-        log(`FALHA FINAL: ${e.message}`);
+        msg.textContent = "Erro: " + e.message;
+        log(e.message);
       }
     })();
   </script>
