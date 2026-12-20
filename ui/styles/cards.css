@@ -1,0 +1,231 @@
+/* Caixas internas e alinhamentos */
+.tw-box {
+  background: #2b2d31;
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+
+.tw-row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Filtros em pílulas */
+.tw-pills {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.tw-pill {
+  background: #2b2d31;
+  border: none;
+  border-radius: 16px;
+  color: #b5bac1;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 12px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tw-pill:hover {
+  background: #3f4248;
+  color: #f2f3f5;
+}
+
+.tw-pill.on {
+  background: #5865f2;
+  color: #ffffff;
+}
+
+/* Cartões de Missões, Amigos e Servidores */
+.tw-card {
+  display: flex;
+  gap: 11px;
+  background: #2b2d31;
+  border-radius: 6px;
+  padding: 10px;
+  margin-bottom: 8px;
+  align-items: center;
+}
+
+.tw-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #1e1f22;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+  color: #f2f3f5;
+}
+
+.tw-thumb.round {
+  border-radius: 50%;
+}
+
+.tw-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.tw-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #f2f3f5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tw-sub {
+  font-size: 12px;
+  color: #949ba4;
+  margin-top: 2px;
+}
+
+/* Badges de status e recompensas */
+.tw-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  flex: 0 0 auto;
+}
+
+.tw-badge.available {
+  background: rgba(88, 101, 242, 0.25);
+  color: #949cf7;
+}
+
+.tw-badge.pending {
+  background: rgba(240, 178, 50, 0.2);
+  color: #f0b232;
+}
+
+.tw-badge.done {
+  background: rgba(35, 165, 90, 0.2);
+  color: #23a55a;
+}
+
+.tw-badge.expired {
+  background: rgba(242, 63, 67, 0.2);
+  color: #f23f43;
+}
+
+.tw-badge.reward {
+  background: rgba(240, 178, 50, 0.2);
+  color: #ffd9a0;
+}
+
+.tw-rew {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #f0b232;
+  background: rgba(240, 178, 50, 0.12);
+  padding: 2px 7px;
+  border-radius: 4px;
+  margin-top: 5px;
+}
+
+/* Barra de progresso da missão */
+.tw-bar-bg {
+  width: 100%;
+  height: 8px;
+  background: #1e1f22;
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 12px 0 8px;
+}
+
+.tw-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: #5865f2;
+  transition: width 0.25s ease;
+}
+
+.tw-empty {
+  text-align: center;
+  color: #949ba4;
+  font-size: 13px;
+  padding: 18px 0;
+}
+
+/* Interruptores (Toggles) */
+.tw-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #2b2d31;
+  padding: 10px 12px;
+  border-radius: 6px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+
+.tw-sw {
+  width: 38px;
+  height: 22px;
+  border-radius: 11px;
+  background: #4e5058;
+  position: relative;
+  flex: 0 0 auto;
+  transition: background 0.15s ease;
+}
+
+.tw-sw::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.15s ease;
+}
+
+.tw-toggle.on .tw-sw {
+  background: #23a55a;
+}
+
+.tw-toggle.on .tw-sw::after {
+  transform: translateX(16px);
+}
+
+/* Modal de verificação hCaptcha */
+#tw-cap-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.78);
+  z-index: 2147483645;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  font-family: var(--font-primary, "gg sans", system-ui, sans-serif);
+}
+
+#tw-cap-box {
+  background: #313338;
+  color: #dbdee1;
+  border-radius: 8px;
+  padding: 20px;
+  width: 100%;
+  max-width: 360px;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}

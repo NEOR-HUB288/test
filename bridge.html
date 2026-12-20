@@ -16,7 +16,24 @@
       const USER = "NEOR-HUB288";
       const REPO = "test";
       const BRANCH = "main";
-      const FILES = ["core.js", "quests.js", "social.js", "tools.js"];
+
+      const DEFAULT_FILES = [
+        "ui/styles/base.css",
+        "ui/styles/cards.css",
+        "ui/core/dom.js",
+        "ui/core/auth.js",
+        "ui/core/modal.js",
+        "config/platform.js",
+        "config/performance.js",
+        "tools/messages/sender.js",
+        "tools/autoquest/AutoQuest_List/api.js",
+        "tools/autoquest/AutoQuest_Runner/captcha.js",
+        "tools/autoquest/AutoQuest_Runner/executor.js",
+        "tools/autoquest/AutoQuest_List/render.js",
+        "tools/autoquest/autorun.js",
+        "tools/social/manager.js",
+        "tools/cleaner/messages.js"
+      ];
 
       if (!window.opener) {
         msg.style.color = "#f0b232";
@@ -26,19 +43,14 @@
 
       async function getFreshFile(path) {
         const ts = Date.now();
+        const apiUrl = `https://github.com{USER}/${REPO}/contents/${path}?ref=${BRANCH}&t=${ts}`;
+        const rawUrl = `https://githubusercontent.com{USER}/${REPO}/${BRANCH}/${path}?t=${ts}`;
+        const localUrl = `./${path}?t=${ts}`;
+
         const sources = [
-          {
-            url: `https://github.com{USER}/${REPO}/contents/${path}?ref=${BRANCH}&t=${ts}`,
-            opts: { headers: { Accept: "application/vnd.github.v3.raw" } }
-          },
-          {
-            url: `https://githubusercontent.com{USER}/${REPO}/${BRANCH}/${path}?t=${ts}`,
-            opts: {}
-          },
-          {
-            url: `./${path}?t=${ts}`,
-            opts: {}
-          }
+          { url: apiUrl, opts: { headers: { Accept: "application/vnd.github.v3.raw" } } },
+          { url: rawUrl, opts: {} },
+          { url: localUrl, opts: {} }
         ];
 
         for (const src of sources) {
@@ -48,6 +60,21 @@
           } catch (_) {}
         }
         throw new Error("Não foi possível baixar " + path);
+      }
+
+      function wrapModule(path, content) {
+        if (path.endsWith(".css")) {
+          const safeId = "tw-css-" + path.replace(/[^a-z0-9]/gi, "-");
+          return `(() => {
+            const old = document.getElementById(${JSON.stringify(safeId)});
+            if (old) old.remove();
+            const st = document.createElement("style");
+            st.id = ${JSON.stringify(safeId)};
+            st.textContent = ${JSON.stringify(content)};
+            document.head.appendChild(st);
+          })();`;
+        }
+        return content;
       }
 
       function finishWindow(label, cfg) {
@@ -80,6 +107,7 @@
         const cfg = JSON.parse(cfgText);
         const autoClose = cfg.autoClose === true;
         const delaySeconds = Math.max(0, Number(cfg.delaySeconds ?? 0));
+        const files = Array.isArray(cfg.files) && cfg.files.length ? cfg.files : DEFAULT_FILES;
 
         if (clientVer && clientVer === cfg.version) {
           log(`Versão ${cfg.version} já está instalada.`);
@@ -88,9 +116,17 @@
           return;
         }
 
-        msg.textContent = `Baixando módulos da v${cfg.version}...`;
-        log(`Baixando ${FILES.length} arquivos...`);
-        const parts = await Promise.all(FILES.map((f) => getFreshFile(f)));
+        msg.textContent = `Baixando ${files.length} módulos da v${cfg.version}...`;
+        log(`Baixando ${files.length} arquivos...`);
+
+        const parts = await Promise.all(
+          files.map(async (f) => {
+            const raw = await getFreshFile(f);
+            log(`OK: ${f}`);
+            return wrapModule(f, raw);
+          })
+        );
+
         const code = parts.join("\n;\n");
         log(`Módulos montados (${code.length} bytes).`);
 
