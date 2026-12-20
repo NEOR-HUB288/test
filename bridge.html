@@ -1,42 +1,68 @@
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>Atualizando TacyWeb...</title></head>
-<body style="background:#1e1f22;color:#fff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
-  <p id="msg">Verificando atualização do TacyWeb...</p>
+<body style="background:#1e1f22;color:#dbdee1;font-family:monospace;padding:20px;margin:0;display:flex;flex-direction:column;gap:12px">
+  <div id="msg" style="font-size:15px;font-weight:bold;color:#fff">Verificando atualização do TacyWeb...</div>
+  <pre id="logs" style="background:#111214;border:1px solid #2b2d31;border-radius:8px;padding:12px;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-all;margin:0;color:#949ba4"></pre>
   <script>
     (async () => {
       const msg = document.getElementById("msg");
+      const logsEl = document.getElementById("logs");
+      const log = (txt) => {
+        const line = `[${new Date().toLocaleTimeString()}] ${txt}`;
+        console.log("[TacyWeb Bridge]", txt);
+        logsEl.textContent += line + "\n";
+      };
+
       const params = new URLSearchParams(location.search);
       const clientVer = params.get("v") || "";
       const USER = "NEOR-HUB288";
       const REPO = "test";
       const BRANCH = "main";
 
+      log(`Origem: ${location.href}`);
+      log(`Versão instalada no cliente: "${clientVer || "nenhuma"}"`);
+
       if (!window.opener) {
         msg.textContent = "Abra este link através do favorito dentro do app.";
+        log("ERRO: window.opener não encontrado (aba aberta diretamente).");
         return;
       }
 
       async function getFreshFile(path) {
-        const apiUrl = "https://github.com" + USER + "/" + REPO + "/contents/" + path + "?ref=" + BRANCH + "&t=" + Date.now();
+        const ts = Date.now();
+        const apiUrl = ["https:/", "https://github.com", "repos", USER, REPO, "contents", `${path}?ref=${BRANCH}&t=${ts}`].join("/");
+        log(`1) Tentando API GitHub: ${apiUrl}`);
         try {
           const apiRes = await fetch(apiUrl, {
             headers: { Accept: "application/vnd.github.v3.raw" }
           });
+          log(`   -> Resposta API: HTTP ${apiRes.status} (${apiRes.statusText})`);
           if (apiRes.ok) return await apiRes.text();
-        } catch (_) {}
+        } catch (err) {
+          log(`   -> Falha na API: ${err.name}: ${err.message}`);
+        }
 
-        const rawUrl = "https://githubusercontent.com" + USER + "/" + REPO + "/" + BRANCH + "/" + path + "?t=" + Date.now();
-        const rawRes = await fetch(rawUrl);
-        if (!rawRes.ok) throw new Error("Erro HTTP " + rawRes.status);
-        return await rawRes.text();
+        const rawUrl = ["https:/", "https://githubusercontent.com", USER, REPO, BRANCH, `${path}?t=${ts}`].join("/");
+        log(`2) Tentando Raw GitHub: ${rawUrl}`);
+        try {
+          const rawRes = await fetch(rawUrl);
+          log(`   -> Resposta Raw: HTTP ${rawRes.status} (${rawRes.statusText})`);
+          if (!rawRes.ok) throw new Error(`HTTP ${rawRes.status} (${rawRes.statusText})`);
+          return await rawRes.text();
+        } catch (err) {
+          log(`   -> Falha no Raw: ${err.name}: ${err.message}`);
+          throw err;
+        }
       }
 
       try {
         const vText = await getFreshFile("version.json");
+        log(`Conteúdo version.json: ${vText.trim()}`);
         const { version } = JSON.parse(vText);
 
         if (clientVer && clientVer === version) {
+          log(`Versão ${version} já está atualizada. Liberando painel...`);
           window.opener.postMessage({ tw: "ok", version }, "*");
           window.close();
           return;
@@ -44,12 +70,16 @@
 
         msg.textContent = "Baixando versão " + version + "...";
         const code = await getFreshFile("tacyweb.js");
+        log(`tacyweb.js baixado com sucesso (${code.length} bytes).`);
 
         window.opener.postMessage({ tw: "update", version, code }, "*");
         msg.textContent = "Atualizado para v" + version + "! Pode fechar esta aba.";
-        setTimeout(() => window.close(), 400);
+        log("postMessage enviado ao app. Fechando janela...");
+        setTimeout(() => window.close(), 600);
       } catch (e) {
+        msg.style.color = "#f23f43";
         msg.textContent = "Erro ao verificar atualização: " + e.message;
+        log(`FALHA FINAL: ${e.stack || e.message}`);
       }
     })();
   </script>
