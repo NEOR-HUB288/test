@@ -8,6 +8,7 @@
       const msg = document.getElementById("msg");
       const params = new URLSearchParams(location.search);
       const clientVer = params.get("v") || "";
+      const RAW = "https://githubusercontent.com";
 
       if (!window.opener) {
         msg.textContent = "Abra este link através do favorito dentro do app.";
@@ -15,7 +16,7 @@
       }
 
       try {
-        const vRes = await fetch("./version.json?t=" + Date.now());
+        const vRes = await fetch(RAW + "/version.json?t=" + Date.now(), { cache: "no-store" });
         const { version } = await vRes.json();
 
         // Se já está na versão mais recente, libera o painel e fecha a aba
@@ -25,9 +26,9 @@
           return;
         }
 
-        // Baixa o código novo e envia para salvar no localStorage do app
+        // Baixa o código novo e envia para salvar no armazenamento local do app
         msg.textContent = "Baixando versão " + version + "...";
-        const cRes = await fetch("./tacyweb.js?t=" + Date.now());
+        const cRes = await fetch(RAW + "/tacyweb.js?t=" + Date.now(), { cache: "no-store" });
         const code = await cRes.text();
 
         window.opener.postMessage({ tw: "update", version, code }, "*");
