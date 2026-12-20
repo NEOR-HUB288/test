@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Atualizando TacyWeb...</title></head>
+<body style="background:#1e1f22;color:#fff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
+  <p id="msg">Verificando atualização do TacyWeb...</p>
+  <script>
+    (async () => {
+      const msg = document.getElementById("msg");
+      const params = new URLSearchParams(location.search);
+      const clientVer = params.get("v") || "";
+
+      if (!window.opener) {
+        msg.textContent = "Abra este link através do favorito dentro do app.";
+        return;
+      }
+
+      try {
+        const vRes = await fetch("./version.json?t=" + Date.now());
+        const { version } = await vRes.json();
+
+        // Se já está na versão mais recente, libera o painel e fecha a aba
+        if (clientVer && clientVer === version) {
+          window.opener.postMessage({ tw: "ok", version }, "*");
+          window.close();
+          return;
+        }
+
+        // Baixa o código novo e envia para salvar no localStorage do app
+        msg.textContent = "Baixando versão " + version + "...";
+        const cRes = await fetch("./tacyweb.js?t=" + Date.now());
+        const code = await cRes.text();
+
+        window.opener.postMessage({ tw: "update", version, code }, "*");
+        msg.textContent = "Atualizado para v" + version + "! Pode fechar esta aba.";
+        setTimeout(() => window.close(), 400);
+      } catch (e) {
+        msg.textContent = "Erro ao verificar atualização: " + e.message;
+      }
+    })();
+  </script>
+</body>
+</html>
