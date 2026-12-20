@@ -17,20 +17,18 @@
         return;
       }
 
-      // Lê o arquivo direto da API do GitHub (sem cache de CDN) com fallback para raw
       async function getFreshFile(path) {
+        const apiUrl = "https://github.com" + USER + "/" + REPO + "/contents/" + path + "?ref=" + BRANCH + "&t=" + Date.now();
         try {
-          const apiRes = await fetch(
-            `https://github.com{USER}/${REPO}/contents/${path}?ref=${BRANCH}&t=${Date.now()}`,
-            { headers: { Accept: "application/vnd.github.v3.raw" }, cache: "no-store" }
-          );
+          const apiRes = await fetch(apiUrl, {
+            headers: { Accept: "application/vnd.github.v3.raw" },
+            cache: "no-store"
+          });
           if (apiRes.ok) return await apiRes.text();
         } catch (_) {}
 
-        const rawRes = await fetch(
-          `https://githubusercontent.com{USER}/${REPO}/${BRANCH}/${path}?t=${Date.now()}`,
-          { cache: "no-store" }
-        );
+        const rawUrl = "https://githubusercontent.com" + USER + "/" + REPO + "/" + BRANCH + "/" + path + "?t=" + Date.now();
+        const rawRes = await fetch(rawUrl, { cache: "no-store" });
         if (!rawRes.ok) throw new Error("Erro HTTP " + rawRes.status);
         return await rawRes.text();
       }
@@ -39,14 +37,12 @@
         const vText = await getFreshFile("version.json");
         const { version } = JSON.parse(vText);
 
-        // Se já está na versão mais recente, libera o painel e fecha a aba
         if (clientVer && clientVer === version) {
           window.opener.postMessage({ tw: "ok", version }, "*");
           window.close();
           return;
         }
 
-        // Baixa o código novo e envia para salvar no armazenamento local do app
         msg.textContent = "Baixando versão " + version + "...";
         const code = await getFreshFile("tacyweb.js");
 
