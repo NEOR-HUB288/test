@@ -85,16 +85,49 @@
         throw new Error("Todas as 4 fontes falharam ao baixar " + path);
       }
 
+      function finishWindow(label, cfg) {
+        msg.style.color = "#23a55a";
+        const autoClose = cfg && cfg.autoClose === true;
+        const delaySec = Math.max(1, Number(cfg && cfg.delaySeconds) || 5);
+
+        if (!autoClose) {
+          msg.textContent = `${label} (autoClose = false: clique no botão para fechar)`;
+          log("Janela mantida aberta conforme config.json (autoClose: false).");
+          return;
+        }
+
+        const endAt = Date.now() + delaySec * 1000;
+        const tick = () => {
+          const left = Math.ceil((endAt - Date.now()) / 1000);
+          if (left <= 0) {
+            window.close();
+          } else {
+            msg.textContent = `${label} (fechando em ${left}s...)`;
+            setTimeout(tick, 250);
+          }
+        };
+        tick();
+      }
+
       try {
-        const vText = await getFreshFile("version.json");
-        log(`version.json lido: ${vText.trim()}`);
-        const { version } = JSON.parse(vText);
+        let cfgText;
+        try {
+          cfgText = await getFreshFile("config.json");
+        } catch (_) {
+          log("config.json não encontrado, tentando fallback para version.json...");
+          cfgText = await getFreshFile("version.json");
+        }
+
+        log(`Config lida: ${cfgText.trim()}`);
+        const cfg = JSON.parse(cfgText);
+        const version = cfg.version;
+
+        if (!version) throw new Error("Campo 'version' ausente no JSON.");
 
         if (clientVer && clientVer === version) {
           log(`Já está na v${version}. Liberando painel...`);
           window.opener.postMessage({ tw: "ok", version }, "*");
-          msg.style.color = "#23a55a";
-          msg.textContent = `TacyWeb v${version} já está atualizado! Pode fechar esta janela.`;
+          finishWindow(`TacyWeb v${version} já está atualizado!`, cfg);
           return;
         }
 
@@ -104,8 +137,7 @@
 
         window.opener.postMessage({ tw: "update", version, code }, "*");
         log("postMessage enviado ao app com sucesso!");
-        msg.style.color = "#23a55a";
-        msg.textContent = `Atualizado para v${version}! Pode fechar esta janela.`;
+        finishWindow(`Atualizado para v${version}!`, cfg);
       } catch (e) {
         msg.style.color = "#f23f43";
         msg.textContent = "Erro ao verificar atualização: " + e.message;
