@@ -9,17 +9,14 @@
     (async () => {
       const msg = document.getElementById("msg");
       const logsEl = document.getElementById("logs");
-
-      const log = (txt) => {
-        const line = `[${new Date().toLocaleTimeString()}] ${txt}`;
-        logsEl.textContent += line + "\n";
-      };
+      const log = (txt) => { logsEl.textContent += `[${new Date().toLocaleTimeString()}] ${txt}\n`; };
 
       const params = new URLSearchParams(location.search);
       const clientVer = params.get("v") || "";
       const USER = "NEOR-HUB288";
       const REPO = "test";
       const BRANCH = "main";
+      const FILES = ["core.js", "quests.js", "social.js", "tools.js"];
 
       if (!window.opener) {
         msg.style.color = "#f0b232";
@@ -31,24 +28,20 @@
         const ts = Date.now();
         const sources = [
           {
-            name: "API GitHub",
             url: `https://github.com{USER}/${REPO}/contents/${path}?ref=${BRANCH}&t=${ts}`,
             opts: { headers: { Accept: "application/vnd.github.v3.raw" } }
           },
           {
-            name: "Raw GitHub",
             url: `https://githubusercontent.com{USER}/${REPO}/${BRANCH}/${path}?t=${ts}`,
             opts: {}
           },
           {
-            name: "Local GitHub Pages",
             url: `./${path}?t=${ts}`,
             opts: {}
           }
         ];
 
         for (const src of sources) {
-          log(`Buscando ${path} via ${src.name}...`);
           try {
             const res = await fetch(src.url, src.opts);
             if (res.ok) return await res.text();
@@ -63,22 +56,18 @@
           msg.textContent = `${label} (autoClose = false)`;
           return;
         }
-
         const delaySec = Math.max(0, Number(cfg.delaySeconds ?? 0));
         if (delaySec === 0) {
           msg.textContent = `${label} (fechando...)`;
           try { window.close(); } catch (_) {}
           return;
         }
-
         const start = performance.now();
         const totalMs = delaySec * 1000;
-
         const timer = setInterval(() => {
           const left = Math.ceil((totalMs - (performance.now() - start)) / 1000);
           if (left <= 0) {
             clearInterval(timer);
-            msg.textContent = `${label} (fechando...)`;
             try { window.close(); } catch (_) {}
           } else {
             msg.textContent = `${label} (fechando em ${left}s...)`;
@@ -88,19 +77,23 @@
 
       try {
         const cfgText = await getFreshFile("config.json");
-        log(`Config: ${cfgText.trim()}`);
         const cfg = JSON.parse(cfgText);
         const autoClose = cfg.autoClose === true;
         const delaySeconds = Math.max(0, Number(cfg.delaySeconds ?? 0));
 
         if (clientVer && clientVer === cfg.version) {
+          log(`Versão ${cfg.version} já está instalada.`);
           window.opener.postMessage({ tw: "ok", version: cfg.version, autoClose, delaySeconds }, "*");
           finishWindow(`TacyWeb v${cfg.version} já está atualizado!`, cfg);
           return;
         }
 
-        msg.textContent = "Baixando versão " + cfg.version + "...";
-        const code = await getFreshFile("tacyweb.js");
+        msg.textContent = `Baixando módulos da v${cfg.version}...`;
+        log(`Baixando ${FILES.length} arquivos...`);
+        const parts = await Promise.all(FILES.map((f) => getFreshFile(f)));
+        const code = parts.join("\n;\n");
+        log(`Módulos montados (${code.length} bytes).`);
+
         window.opener.postMessage({ tw: "update", version: cfg.version, code, autoClose, delaySeconds }, "*");
         finishWindow(`Atualizado para v${cfg.version}!`, cfg);
       } catch (e) {
