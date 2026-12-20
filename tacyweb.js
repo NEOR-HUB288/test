@@ -15,6 +15,8 @@
         color: var(--channels-default, #949ba4);
         font-family: var(--font-primary, "gg sans", system-ui, sans-serif);
         user-select: none;
+        position: relative;
+        z-index: 10;
       }
       #du-nav-item:hover {
         background: var(--background-modifier-hover, rgba(255, 255, 255, .06));
@@ -46,7 +48,7 @@
         font-family: "gg sans", "Segoe UI", system-ui, sans-serif;
       }
       #dt-overlay.open {
-        display: flex;
+        display: flex !important;
       }
       #dt-modal {
         background: #1e1f22;
@@ -162,7 +164,7 @@
       }
     `;
 
-        // Cria o ícone de engrenagem via SVG DOM
+        // Cria o ícone de engrenagem via SVG DOM com namespace válido
         const mkGear = () => {
             const svgNS = "http://w3.org";
             const svg = doc.createElementNS(svgNS, "svg");
@@ -268,7 +270,14 @@
 
         doc.body.appendChild(overlay);
 
-        const openModal = () => overlay.classList.add("open");
+        const openModal = (ev) => {
+            if (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+            }
+            if (!overlay.isConnected) doc.body.appendChild(overlay);
+            overlay.classList.add("open");
+        };
         const closeModal = () => overlay.classList.remove("open");
 
         closeBtn.onclick = closeModal;
@@ -276,7 +285,7 @@
             if (ev.target === overlay) closeModal();
         };
 
-        // Lógica de captura de token
+        // Lógica de captura de token (mantida intacta)
         let capturedToken = null;
 
         function setToken(val, source = "") {
@@ -449,7 +458,11 @@
         };
         // Monta o botão TacyWeb na barra lateral
         function mountSidebarBtn() {
-            if (doc.getElementById("du-nav-item")) return true;
+            const existing = doc.getElementById("du-nav-item");
+            if (existing) {
+                existing.onclick = openModal;
+                return true;
+            }
             const items = doc.querySelectorAll('a[href], [role="listitem"], li, nav div[role="button"]');
             let target = null;
             for (const el of items) {
@@ -465,13 +478,12 @@
                     mk("div", { className: "du-ico" }, [mkGear()]),
                     mk("div", { className: "du-lbl" }, ["TacyWeb"])
                 ]);
-                btn.onclick = openModal;
-                btn.onkeydown = (ev) => {
+                btn.addEventListener("click", openModal, true);
+                btn.addEventListener("keydown", (ev) => {
                     if (ev.key === "Enter" || ev.key === " ") {
-                        ev.preventDefault();
-                        openModal();
+                        openModal(ev);
                     }
-                };
+                }, true);
                 if (target.tagName === "LI") {
                     const li = doc.createElement("li");
                     li.appendChild(btn);
