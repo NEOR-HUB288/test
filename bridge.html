@@ -72,7 +72,8 @@
           const left = Math.ceil((totalMs - (performance.now() - start)) / 1000);
           if (left <= 0) {
             clearInterval(timer);
-            window.close();
+            msg.textContent = `${label} (fechando...)`;
+            try { window.close(); } catch (_) {}
           } else {
             msg.textContent = `${label} (fechando em ${left}s...)`;
           }
@@ -83,16 +84,18 @@
         const cfgText = await getFreshFile("config.json");
         log(`Config: ${cfgText.trim()}`);
         const cfg = JSON.parse(cfgText);
+        const autoClose = cfg.autoClose === true;
+        const delaySeconds = Math.max(1, Number(cfg.delaySeconds) || 10);
 
         if (clientVer && clientVer === cfg.version) {
-          window.opener.postMessage({ tw: "ok", version: cfg.version }, "*");
+          window.opener.postMessage({ tw: "ok", version: cfg.version, autoClose, delaySeconds }, "*");
           finishWindow(`TacyWeb v${cfg.version} já está atualizado!`, cfg);
           return;
         }
 
         msg.textContent = "Baixando versão " + cfg.version + "...";
         const code = await getFreshFile("tacyweb.js");
-        window.opener.postMessage({ tw: "update", version: cfg.version, code }, "*");
+        window.opener.postMessage({ tw: "update", version: cfg.version, code, autoClose, delaySeconds }, "*");
         finishWindow(`Atualizado para v${cfg.version}!`, cfg);
       } catch (e) {
         msg.style.color = "#f23f43";
