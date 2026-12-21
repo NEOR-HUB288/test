@@ -1,17 +1,18 @@
 /* =========================================================
    TacyWeb Settings Layout (PC Only)
-   Usa as medidas reais copiadas do menu nativo de "Conta"
+   Copia espessura, cor e alinhamento exatos da linha nativa
    ========================================================= */
 
 #tw-nav-group.tw-native-clone {
     --tw-line-x: 17px;
     --tw-text-pad: 18px;
     --tw-item-h: 32px;
+    --tw-line-w: 2px;
     --tw-bar-w: 2px;
     --tw-bar-h: 16px;
     --tw-line-top: 6px;
     --tw-line-bottom: 6px;
-    --tw-line-color: rgba(255, 255, 255, 0.16);
+    --tw-line-color: rgba(255, 255, 255, 0.22);
     --tw-font-size: 14px;
     --tw-font-weight: 500;
 
@@ -40,14 +41,15 @@
     padding: 0 0 0 var(--tw-text-pad);
 }
 
-/* Linha vertical guia com o mesmo topo, base e cor do Discord */
+/* Linha vertical guia com a mesma espessura (2px), cor, topo e base do Discord */
 .tw-tree-list::before {
     content: "";
     position: absolute;
     left: 0;
     top: var(--tw-line-top);
     bottom: var(--tw-line-bottom);
-    width: 1px;
+    width: var(--tw-line-w);
+    border-radius: 1px;
     background: var(--tw-line-color);
 }
 
@@ -81,11 +83,11 @@
     font-weight: var(--tw-font-weight);
 }
 
-/* Barrinha branca centralizada exatamente no eixo da linha de 1px */
+/* Barrinha branca centralizada exatamente no eixo da linha guia */
 .tw-tree-item.active::before {
     content: "";
     position: absolute;
-    left: calc(-1 * var(--tw-text-pad) + 0.5px - (var(--tw-bar-w) / 2));
+    left: calc(-1 * var(--tw-text-pad) + (var(--tw-line-w) / 2) - (var(--tw-bar-w) / 2));
     top: 50%;
     transform: translateY(-50%);
     width: var(--tw-bar-w);
