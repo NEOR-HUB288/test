@@ -13,6 +13,7 @@
     let observer = null;
     let unsubscribe = null;
     let frame = 0;
+    let barTimer = 0;
     let measured = false;
     let baseClasses = "";
     let stateClasses = "";
@@ -185,6 +186,37 @@
         }
     }
 
+    // Barrinha branca nativa: estreita, clara e mais alta que a do TacyWeb
+    function isTallBar(style) {
+        const width = parseFloat(style.width);
+        const height = parseFloat(style.height);
+        const rgb = (style.backgroundColor.match(/[\d.]+/g) || []).map(Number);
+        return width >= 1 && width <= 4 && height > 24 && height < 80
+            && rgb.length >= 3 && Math.min(...rgb.slice(0, 3)) > 190 && rgb[3] !== 0;
+    }
+
+    function shortenNativeBars() {
+        if (!rootEl) return;
+        if (!doc.getElementById("tw-bar-style")) {
+            const sheet = doc.createElement("style");
+            sheet.id = "tw-bar-style";
+            sheet.textContent = '[data-tw-bar="self"], [data-tw-bar="before"]::before, [data-tw-bar="after"]::after'
+                + " { height: 20px !important; min-height: 0 !important; max-height: 20px !important; bottom: auto !important; }";
+            doc.head.appendChild(sheet);
+        }
+        for (const el of rootEl.querySelectorAll("*")) {
+            if (isOurs(el) || el.dataset.twBar) continue;
+            if (isTallBar(getComputedStyle(el))) el.dataset.twBar = "self";
+            else {
+                const pseudo = ["before", "after"].find((name) => {
+                    const style = getComputedStyle(el, "::" + name);
+                    return style.content !== "none" && isTallBar(style);
+                });
+                if (pseudo) el.dataset.twBar = pseudo;
+            }
+        }
+    }
+
     // Liga o anel de foco só para quem navega pelo teclado
     function onInputMode(e) {
         if (!navGroupEl) return;
@@ -257,6 +289,10 @@
         if (isOpen) muteNative();
         else restoreNative();
         measureTree();
+        shortenNativeBars();
+        // Segunda passada depois da animação de abertura da sublista
+        clearTimeout(barTimer);
+        barTimer = setTimeout(shortenNativeBars, 250);
 
         // Descarta as mutações feitas por esta própria função (evita loop)
         if (observer) observer.takeRecords();
@@ -273,6 +309,8 @@
 
     function teardown() {
         cancelAnimationFrame(frame);
+        clearTimeout(barTimer);
+        if (rootEl) rootEl.querySelectorAll("[data-tw-bar]").forEach((el) => el.removeAttribute("data-tw-bar"));
         frame = 0;
         if (observer) observer.disconnect();
         if (unsubscribe) unsubscribe();
