@@ -1,18 +1,18 @@
 /* =========================================================
    TacyWeb Settings Layout (PC Only)
-   Blinda a sublista contra regras externas de altura/espaçamento
+   Alinhamento horizontal e cor idênticos à árvore nativa de "Conta"
    ========================================================= */
 
 #tw-nav-group.tw-native-clone {
-    --tw-line-x: 17px;
-    --tw-text-pad: 18px;
+    --tw-line-x: 24px;
+    --tw-text-pad: 16px;
     --tw-item-h: 32px;
     --tw-line-w: 2px;
     --tw-bar-w: 2px;
     --tw-bar-h: 16px;
     --tw-line-top: 8px;
     --tw-line-bottom: 8px;
-    --tw-line-color: rgba(255, 255, 255, 0.22);
+    --tw-line-color: var(--border-subtle, var(--background-modifier-accent, rgba(255, 255, 255, 0.12)));
     --tw-font-size: 14px;
     --tw-font-weight: 500;
 
@@ -34,7 +34,7 @@
     color: #ffffff;
 }
 
-/* Container da sublista travado na altura real do conteúdo (sem espaço vazio) */
+/* Container da sublista travado na altura real do conteúdo */
 #tw-nav-group .tw-tree-list {
     position: relative !important;
     display: flex !important;
@@ -48,7 +48,7 @@
     padding: 0 0 0 var(--tw-text-pad) !important;
 }
 
-/* Linha vertical guia com espessura (2px) e cor idênticas ao Discord */
+/* Linha vertical guia com a mesma cor, espessura e eixo da seção "Conta" */
 #tw-nav-group .tw-tree-list::before {
     content: "";
     position: absolute;
