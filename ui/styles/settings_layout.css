@@ -1,6 +1,6 @@
 /* =========================================================
    TacyWeb Settings Layout (PC Only)
-   Proporção exata (2.5px x 18px) alinhada com a barra nativa
+   Alinhamento e proporção exata (2.5px x 16px) com a barra nativa
    ========================================================= */
 
 #tw-nav-group.tw-native-clone {
@@ -60,7 +60,7 @@
     font-weight: 600;
 }
 
-/* Barrinha branca (2.5px x 18px) centralizada exatamente na linha de 1px:
+/* Barrinha branca (2.5px x 16px) centralizada exatamente na linha de 1px:
    padding-left (18px) + metade da borda (0.5px) + metade da barra (1.25px) = 19.75px */
 .tw-tree-item.active::before {
     content: "";
@@ -68,8 +68,8 @@
     left: -19.75px;
     top: 50%;
     transform: translateY(-50%);
-    width: 2px;
-    height: 18px;
+    width: 2.5px;
+    height: 16px;
     border-radius: 1.5px;
     background: #ffffff;
 }
