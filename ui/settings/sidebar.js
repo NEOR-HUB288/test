@@ -96,6 +96,7 @@
             if (TW.settingsState) action(TW.settingsState);
         };
         el.addEventListener("click", run);
+        el.addEventListener("mousedown", (e) => e.preventDefault());
         if (el.tagName !== "BUTTON") {
             el.addEventListener("keydown", (e) => {
                 if (e.key === "Enter" || e.key === " ") run(e);
@@ -141,6 +142,25 @@
         navGroupEl.id = "tw-nav-group";
         navGroupEl.append(catBtnEl, subnavEl);
         return navGroupEl;
+    }
+
+    // Copia a tipografia de um subitem nativo (vale mesmo com a sublista oculta)
+    function copyNativeFont() {
+        const sublist = findNativeSublist(accountEl);
+        const leaf = sublist && [...sublist.querySelectorAll("*")]
+            .find((el) => !el.children.length && el.textContent.trim());
+        if (!leaf) return;
+        const style = getComputedStyle(leaf);
+        ["font-family", "font-size", "font-weight", "letter-spacing", "line-height"].forEach((prop) => {
+            navGroupEl.style.setProperty("--tw-" + prop, style.getPropertyValue(prop));
+        });
+    }
+
+    // Liga o anel de foco só para quem navega pelo teclado
+    function onInputMode(e) {
+        if (!navGroupEl) return;
+        if (e.type === "mousedown") navGroupEl.classList.remove("tw-kb");
+        else if (e.key === "Tab") navGroupEl.classList.add("tw-kb");
     }
 
     // Alinha a linha ao centro do ícone e o texto ao rótulo "TacyWeb"
@@ -228,6 +248,8 @@
         if (unsubscribe) unsubscribe();
         observer = unsubscribe = null;
         restoreNative();
+        doc.removeEventListener("keydown", onInputMode, true);
+        doc.removeEventListener("mousedown", onInputMode, true);
         if (rootEl) {
             rootEl.removeEventListener("click", onNativeActivate, true);
             rootEl.removeEventListener("keydown", onNativeActivate, true);
@@ -267,6 +289,9 @@
         accountEl = accountBtn;
         list.insertBefore(buildNavBlock(accountBtn), anchor);
 
+        copyNativeFont();
+        doc.addEventListener("keydown", onInputMode, true);
+        doc.addEventListener("mousedown", onInputMode, true);
         rootEl.addEventListener("click", onNativeActivate, true);
         rootEl.addEventListener("keydown", onNativeActivate, true);
         unsubscribe = stateApi.subscribe(syncVisualState);
