@@ -1,6 +1,17 @@
 (() => {
     const TW = (window.TW = window.TW || {});
-    const { doc, mk, createSvgEl } = TW;
+    const {
+        doc = document,
+        mk = (tag, props = {}, kids = []) => {
+            const n = document.createElement(tag);
+            Object.assign(n, props);
+            for (const c of [].concat(kids)) {
+                if (c != null) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+            }
+            return n;
+        },
+        createSvgEl = () => document.createElementNS("http://w3.org", "svg")
+    } = TW;
 
     let topbarEl = null;
     let btnEl = null;
@@ -54,9 +65,7 @@
         }
         if (icoWrapEl) {
             icoWrapEl.innerHTML = "";
-            if (typeof createSvgEl === "function") {
-                icoWrapEl.appendChild(createSvgEl(item.icon || "compass", 15));
-            }
+            icoWrapEl.appendChild(createSvgEl(item.icon || "compass", 15));
         }
 
         for (const [id, optBtn] of optionButtons.entries()) {
@@ -71,7 +80,7 @@
         optionButtons = new Map();
 
         const brand = mk("div", { className: "tw-topbar-brand" }, [
-            typeof createSvgEl === "function" ? createSvgEl("zap", 15) : "⚡",
+            createSvgEl("zap", 15),
             mk("span", {}, ["TacyWeb"])
         ]);
 
@@ -80,7 +89,7 @@
         icoWrapEl = mk("span", { className: "tw-topdd-ico" });
         labelEl = mk("span", { className: "tw-topdd-label" }, ["Perfil"]);
         const chev = mk("span", { className: "tw-topdd-chev" }, [
-            typeof createSvgEl === "function" ? createSvgEl("chevron", 15) : "▾"
+            createSvgEl("chevron", 15)
         ]);
 
         btnEl = mk("button", {
@@ -99,11 +108,11 @@
 
         for (const item of subcats) {
             const optIco = mk("span", { className: "tw-opt-ico" }, [
-                typeof createSvgEl === "function" ? createSvgEl(item.icon || "compass", 15) : "•"
+                createSvgEl(item.icon || "compass", 15)
             ]);
             const optLabel = mk("span", {}, [item.label]);
             const optCheck = mk("span", { className: "tw-opt-check" }, [
-                typeof createSvgEl === "function" ? createSvgEl("check", 14) : "✓"
+                createSvgEl("check", 14)
             ]);
 
             const optBtn = mk("button", {
