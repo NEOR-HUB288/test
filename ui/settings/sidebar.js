@@ -100,7 +100,9 @@
 
         navGroupEl.style.setProperty("--tw-line-x", lineX + "px");
         navGroupEl.style.setProperty("--tw-text-pad", textPadLeft + "px");
-        navGroupEl.style.setProperty("--tw-item-h", Math.round(itemRect.height || 32) + "px");
+        const rawH = Math.round(itemRect.height || 32);
+        const safeH = rawH >= 26 && rawH <= 38 ? rawH : 32;
+        navGroupEl.style.setProperty("--tw-item-h", safeH + "px");
         navGroupEl.style.setProperty("--tw-font-size", itemStyle.fontSize || "14px");
         navGroupEl.style.setProperty("--tw-font-weight", itemStyle.fontWeight || "500");
 
