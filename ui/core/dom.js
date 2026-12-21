@@ -22,13 +22,12 @@
     };
 
     const esc = (s) =>
-        String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#39;"
-        }[c]));
+        String(s == null ? "" : s)
+            .replace(/&/g, "&" + "amp;")
+            .replace(/</g, "&" + "lt;")
+            .replace(/>/g, "&" + "gt;")
+            .replace(/"/g, "&" + "quot;")
+            .replace(/'/g, "&" + "#39;");
 
     const initials = (name) =>
         (name || "?")
@@ -40,7 +39,15 @@
             .slice(0, 2)
             .toUpperCase() || "?";
 
-    // --- Dicionário completo de ícones SVG ---
+    const fmtDur = (ms) => {
+        const s = Math.max(1, Math.round(ms / 1000));
+        if (s < 60) return s + "s";
+        const m = Math.round(s / 60);
+        if (m < 60) return m + " min";
+        const h = Math.floor(m / 60), r = m % 60;
+        return r ? (h + "h " + r + " min") : (h + "h");
+    };
+
     const P = {
         gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
         user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
@@ -78,7 +85,7 @@
     };
 
     const icon = (name, size = 18) =>
-        `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${P[name] || ""}</svg>`;
+        '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (P[name] || "") + "</svg>";
 
     const mkGear = () => {
         const svgNS = "http://w3.org";
@@ -96,7 +103,6 @@
         return svg;
     };
 
-    // --- Notificações Flutuantes (Toasts) ---
     const TOAST_KIND = {
         ok: { c: "#3ba55d", b: "rgba(59,165,93,.18)", i: "check", t: "Tudo certo" },
         err: { c: "#ed4245", b: "rgba(237,66,69,.18)", i: "alert", t: "Erro" },
@@ -119,15 +125,15 @@
         const t = el("div", { className: "du-toast" });
         t.style.setProperty("--tc", k.c);
         t.style.setProperty("--tcb", k.b);
-        t.innerHTML = `<span class="ti">${icon(k.i, 19)}</span>
-          <div class="tc"><div class="tt">${esc(title || k.t)}</div><div class="tm">${esc(msg)}</div></div>
-          <button class="tx" title="Fechar">${icon("x", 13)}</button>
-          <div class="tbar" style="animation-duration:${life}ms"></div>`;
+        t.innerHTML =
+            '<span class="ti">' + icon(k.i, 19) + "</span>" +
+            '<div class="tc"><div class="tt">' + esc(title || k.t) + '</div><div class="tm">' + esc(msg) + "</div></div>" +
+            '<button class="tx" title="Fechar">' + icon("x", 13) + "</button>" +
+            '<div class="tbar" style="animation-duration:' + life + 'ms"></div>';
         const root = toastsRoot();
         root.appendChild(t);
         while (root.children.length > 4) root.firstElementChild.remove();
         requestAnimationFrame(() => t.classList.add("in"));
-
         let timer = setTimeout(close, life);
         const bar = t.querySelector(".tbar");
         function close() {
@@ -137,60 +143,67 @@
             setTimeout(() => t.remove(), 240);
         }
         t.querySelector(".tx").onclick = close;
-        t.addEventListener("mouseenter", () => {
-            clearTimeout(timer);
-            bar.style.animationPlayState = "paused";
-        });
-        t.addEventListener("mouseleave", () => {
-            timer = setTimeout(close, 1500);
-            bar.style.animationPlayState = "running";
-        });
+        t.addEventListener("mouseenter", () => { clearTimeout(timer); bar.style.animationPlayState = "paused"; });
+        t.addEventListener("mouseleave", () => { timer = setTimeout(close, 1500); bar.style.animationPlayState = "running"; });
         return t;
     }
     function copy(text) {
         try {
-            if (window.DiscordNative?.clipboard?.copy) window.DiscordNative.clipboard.copy(String(text));
-            else navigator.clipboard.writeText(String(text));
+            if (window.DiscordNative && window.DiscordNative.clipboard && window.DiscordNative.clipboard.copy) {
+                window.DiscordNative.clipboard.copy(String(text));
+            } else {
+                navigator.clipboard.writeText(String(text));
+            }
             toast("Copiado");
         } catch (_) {
             toast("Falha ao copiar", "err");
         }
     }
-    // --- Modal de Confirmação ---
     function duConfirm({ title, message, danger, confirmLabel = "Confirmar", cancelLabel = "Cancelar", requireCheck }) {
         return new Promise((resolve) => {
             const bg = el("div", { id: "du-modalbg" });
-            bg.innerHTML = `
-  <div id="du-modal">
-    <div class="mi ${danger ? "danger" : ""}">${icon(danger ? "alert" : "shield", 22)}</div>
-    <div class="mt">${esc(title)}</div>
-    <div class="mm">${esc(message).replace(/\n/g, "<br>")}</div>
-    ${requireCheck ? `<label class="du-check"><input type="checkbox" id="du-chk"> ${esc(requireCheck)}</label>` : ""}
-    <div class="macts">
-      <button class="du-btn cancel">${esc(cancelLabel)}</button>
-      <button class="du-btn ${danger ? "red" : "acc"} ok" ${requireCheck ? "disabled" : ""}>${esc(confirmLabel)}</button>
-    </div>
-  </div>
-`;
+            const modalBox = el("div", { id: "du-modal" });
 
-            doc.body.appendChild(bg);
-            requestAnimationFrame(() => bg.classList.add("on"));
-            const okBtn = bg.querySelector(".ok");
+            const mi = el("div", { className: "mi" + (danger ? " danger" : "") });
+            mi.innerHTML = icon(danger ? "alert" : "shield", 22);
+
+            const mt = el("div", { className: "mt" }, [String(title || "")]);
+            const mm = el("div", { className: "mm", style: "white-space:pre-line" }, [String(message || "")]);
+
+            modalBox.appendChild(mi);
+            modalBox.appendChild(mt);
+            modalBox.appendChild(mm);
+
+            let chkInput = null;
             if (requireCheck) {
-                bg.querySelector("input").onchange = (e) => {
-                    okBtn.disabled = !e.target.checked;
-                };
+                chkInput = el("input", { type: "checkbox", className: "du-cb" });
+                const lbl = el("label", { className: "mchk" }, [chkInput, el("span", {}, [String(requireCheck)])]);
+                modalBox.appendChild(lbl);
             }
+
+            const cancelBtn = el("button", { className: "du-btn cancel", type: "button" }, [cancelLabel]);
+            const okBtn = el("button", {
+                className: "du-btn " + (danger ? "red" : "acc") + " ok",
+                type: "button",
+                disabled: !!requireCheck
+            }, [confirmLabel]);
+
+            const macts = el("div", { className: "macts" }, [cancelBtn, okBtn]);
+            modalBox.appendChild(macts);
+            bg.appendChild(modalBox);
+            doc.body.appendChild(bg);
+
+            requestAnimationFrame(() => bg.classList.add("on"));
+
+            if (chkInput) {
+                chkInput.onchange = (e) => { okBtn.disabled = !e.target.checked; };
+            }
+
             let settled = false;
             const onKey = (e) => {
-                if (e.key === "Escape") {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    done(false);
-                } else if (e.key === "Enter" && !okBtn.disabled && !e.target?.classList?.contains("cancel")) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    done(true);
+                if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(false); }
+                else if (e.key === "Enter" && !okBtn.disabled && !(e.target && e.target.classList && e.target.classList.contains("cancel"))) {
+                    e.preventDefault(); e.stopPropagation(); done(true);
                 }
             };
             const done = (v) => {
@@ -202,48 +215,33 @@
                 resolve(v);
             };
             doc.addEventListener("keydown", onKey, true);
-            bg.querySelector(".cancel").onclick = () => done(false);
+            cancelBtn.onclick = () => done(false);
             okBtn.onclick = () => done(true);
-            bg.onclick = (e) => {
-                if (e.target === bg) done(false);
-            };
-            (requireCheck ? bg.querySelector(".du-cb") : bg.querySelector(".cancel")).focus();
+            bg.onclick = (e) => { if (e.target === bg) done(false); };
+            (chkInput || cancelBtn).focus();
         });
     }
-    // --- Select Personalizado ---
     const openSelects = new Set();
     function duSelect(options, value) {
         let cur = options.some((o) => o.value === value) ? value : options[0].value;
         const btn = el("button", { className: "du-sel", type: "button" });
-        btn.innerHTML = `<span class="sv"></span><span class="chev">${icon("chevron", 16)}</span>`;
+        btn.innerHTML = '' + icon("chevron", 16) + "";
         const sv = btn.querySelector(".sv");
-        const paint = () => {
-            sv.textContent = (options.find((o) => o.value === cur) || options[0]).label;
-        };
+        const paint = () => { sv.textContent = (options.find((o) => o.value === cur) || options[0]).label; };
         paint();
         let dd = null;
         const api = {
             el: btn,
             onchange: null,
             get value() { return cur; },
-            set value(v) {
-                if (options.some((o) => o.value === v)) {
-                    cur = v;
-                    paint();
-                }
-            },
+            set value(v) { if (options.some((o) => o.value === v)) { cur = v; paint(); } },
             close: () => close()
         };
-        const outside = (e) => {
-            if (dd && !dd.contains(e.target) && !btn.contains(e.target)) close();
-        };
-        const onScroll = (e) => {
-            if (dd && !dd.contains(e.target)) close();
-        };
+        const outside = (e) => { if (dd && !dd.contains(e.target) && !btn.contains(e.target)) close(); };
+        const onScroll = (e) => { if (dd && !dd.contains(e.target)) close(); };
         function close() {
             if (!dd) return;
-            const d = dd;
-            dd = null;
+            const d = dd; dd = null;
             openSelects.delete(api);
             btn.classList.remove("open");
             d.classList.remove("on");
@@ -254,20 +252,15 @@
         }
         function choose(v) {
             const changed = v !== cur;
-            cur = v;
-            paint();
-            close();
+            cur = v; paint(); close();
             if (changed && api.onchange) api.onchange(cur);
         }
         function open() {
-            if (dd) {
-                close();
-                return;
-            }
+            if (dd) { close(); return; }
             dd = el("div", { className: "du-dd" });
             options.forEach((o) => {
                 const n = el("div", { className: "du-opt" + (o.value === cur ? " sel" : "") });
-                n.innerHTML = `<span>${esc(o.label)}</span><span class="ck">${icon("check", 14)}</span>`;
+                n.innerHTML = "" + esc(o.label) + '' + icon("check", 14) + "";
                 n.onclick = () => choose(o.value);
                 dd.appendChild(n);
             });
@@ -275,8 +268,7 @@
             const r = btn.getBoundingClientRect();
             dd.style.width = r.width + "px";
             dd.style.left = r.left + "px";
-            const h = dd.offsetHeight;
-            const below = window.innerHeight - r.bottom;
+            const h = dd.offsetHeight, below = window.innerHeight - r.bottom;
             dd.style.top = (below >= h + 8 || below >= r.top ? r.bottom + 6 : Math.max(6, r.top - h - 6)) + "px";
             btn.classList.add("open");
             openSelects.add(api);
@@ -288,10 +280,8 @@
         btn.addEventListener("click", open);
         return api;
     }
-    // --- Fila de Tarefas em Segundo Plano (Jobs) ---
     const jobs = [];
-    let jobSeq = 0;
-    let jobsEl = null;
+    let jobSeq = 0, jobsEl = null;
     function jobsRoot() {
         if (!jobsEl || !jobsEl.isConnected) {
             jobsEl = doc.getElementById("du-jobs") || el("div", { id: "du-jobs" });
@@ -299,14 +289,6 @@
         }
         return jobsEl;
     }
-    const fmtDur = (ms) => {
-        const s = Math.max(1, Math.round(ms / 1000));
-        if (s < 60) return $; { s } s;
-        const m = Math.round(s / 60);
-        if (m < 60) return $; { m } min;
-        const h = Math.floor(m / 60), r = m % 60;
-        return r ? $ : { h }; $: { r } min: $: { h } h;
-    };
     function jobEta(j, now = Date.now()) {
         if (!j || !(j.total > 0) || j.done >= j.total || j.cancelled) return "";
         const s = j.samples;
@@ -316,7 +298,7 @@
         const left = (j.total - j.done) / (dd / dt);
         if (!isFinite(left) || left <= 0) return "";
         const txt = fmtDur(left);
-        return ~$; { txt } $; { txt === "1s" || txt === "1 min" ? "restante" : "restantes" };
+        return "~" + txt + " " + (txt === "1s" || txt === "1 min" ? "restante" : "restantes");
     }
     function paintJobs() {
         const root = jobsRoot();
@@ -324,7 +306,10 @@
         for (const j of jobs) {
             if (!j.node || !j.node.isConnected) {
                 j.node = el("div", { className: "du-job" });
-                j.node.innerHTML = `<div class="jh"><span class="ji">${icon(j.icon, 15)}</span><div class="jt"></div><button class="jx" title="Cancelar">${icon("x", 14)}</button></div><div class="jbar"><div class="jfill ind"></div></div><div class="jm"><div class="js"></div><div class="je"></div></div>`;
+                j.node.innerHTML =
+                    '' + icon(j.icon, 15) + '' + icon("x", 14) + "" +
+                    '' +
+                    '';
                 j.node.querySelector(".jx").onclick = () => {
                     j.cancelled = true;
                     j.status = "Cancelando…";
@@ -347,19 +332,11 @@
     }
     function startJob(title, iconName, status) {
         const j = {
-            id: ++jobSeq,
-            title,
-            icon: iconName || "zap",
-            done: 0,
-            total: 0,
-            status: status || "Iniciando…",
-            cancelled: false,
-            node: null,
-            samples: []
+            id: ++jobSeq, title, icon: iconName || "zap", done: 0, total: 0,
+            status: status || "Iniciando…", cancelled: false, node: null, samples: []
         };
         j.update = (done, total, st) => {
-            j.done = done;
-            j.total = total;
+            j.done = done; j.total = total;
             if (st != null) j.status = st;
             const now = Date.now();
             if (j.samples.length && done < j.samples[j.samples.length - 1].d) j.samples.length = 0;
@@ -367,19 +344,8 @@
             while (j.samples.length > 2 && now - j.samples[0].t > 120000) j.samples.shift();
             paintJobs();
         };
-        j.note = (st) => {
-            j.status = st;
-            paintJobs();
-        };
-        j.end = () => {
-            const i = jobs.indexOf(j);
-            if (i >= 0) jobs.splice(i, 1);
-            if (j.node) {
-                j.node.remove();
-                j.node = null;
-            }
-            paintJobs();
-        };
+        j.note = (st) => { j.status = st; paintJobs(); };
+        j.end = () => { const i = jobs.indexOf(j); if (i >= 0) jobs.splice(i, 1); if (j.node) { j.node.remove(); j.node = null; } paintJobs(); };
         jobs.push(j);
         paintJobs();
         return j;
@@ -387,24 +353,19 @@
     function runJob(title, iconName, status, fn) {
         const j = startJob(title, iconName, status);
         (async () => {
-            try {
-                await fn(j);
-            } catch (e) {
-                toast(e && e.message ? e.message : String(e), "err", title);
-            } finally {
-                j.end();
-            }
+            try { await fn(j); }
+            catch (e) { toast(e && e.message ? e.message : String(e), "err", title); }
+            finally { j.end(); }
         })();
         return j;
     }
-    // --- Dicas Personalizadas (Tooltips) & Fallback de Imagens ---
     const TIP_ROOTS = "#du-panel,#du-modalbg,#du-jobs,#du-toasts";
     let tipEl = null, tipTarget = null, tipTimer = null;
     function initHelpers() {
         if (initHelpers.done) return;
         initHelpers.done = true;
         doc.addEventListener("mouseover", (e) => {
-            const tg = e.target?.closest ? e.target : null;
+            const tg = e.target && e.target.closest ? e.target : null;
             const root = tg && tg.closest(TIP_ROOTS);
             let t = root ? tg.closest("[title],[data-du-tip]") : null;
             if (t && !root.contains(t)) t = null;
@@ -444,14 +405,10 @@
             if (fb === "remove") img.remove();
             else if (fb === "hide") img.style.visibility = "hidden";
             else if (fb.startsWith("src:")) img.src = fb.slice(4);
-            else if (fb.startsWith("text:")) {
-                const p = img.parentElement;
-                if (p) p.textContent = fb.slice(5);
-            }
+            else if (fb.startsWith("text:")) { const p = img.parentElement; if (p) p.textContent = fb.slice(5); }
         }, true);
     }
     initHelpers();
-    // Exporta tudo no namespace global TW
     TW.doc = doc;
     TW.el = el;
     TW.mk = el;
@@ -463,7 +420,9 @@
     TW.mkGear = mkGear;
     TW.toast = toast;
     TW.copy = copy;
+    TW.confirm = duConfirm;
     TW.duConfirm = duConfirm;
+    TW.select = duSelect;
     TW.duSelect = duSelect;
     TW.openSelects = openSelects;
     TW.jobs = jobs;
