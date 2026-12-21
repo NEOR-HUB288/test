@@ -10,6 +10,8 @@
   --red: #ed4245;
   --warn: #e0913a;
   position: fixed;
+  left: 50%;
+  top: 50%;
   z-index: 2147483000;
   width: min(440px, calc(100vw - 24px));
   max-height: min(700px, 84vh);
@@ -25,7 +27,7 @@
     0 0 0 1px rgba(0, 0, 0, 0.3);
   font-family: var(--font-primary, "gg sans", system-ui, sans-serif);
   opacity: 0;
-  transform: scale(0.97);
+  transform: translate(-50%, -50%) scale(0.97);
   transition:
     opacity 0.14s,
     transform 0.14s;
@@ -34,7 +36,7 @@
 #du-panel.open {
   display: flex;
   opacity: 1;
-  transform: scale(1);
+  transform: translate(-50%, -50%) scale(1);
 }
 
 @media (prefers-reduced-motion: reduce) {

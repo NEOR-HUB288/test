@@ -527,6 +527,7 @@
 #du-panel .q-card {
   display: flex;
   gap: 11px;
+  min-width: 0;
   padding: 11px;
   margin: 6px 0;
   background: var(--bg2);
@@ -599,20 +600,24 @@
   color: #f0b674;
   background: rgba(224, 145, 58, 0.16);
 }
-
 #du-panel .q-badge.done {
-  color: #7ee0a3;
-  background: rgba(59, 165, 93, 0.16);
+color: #7ee0a3;
+background: rgba(59, 165, 93, 0.16);
 }
 #du-panel .q-badge.expired {
-  color: #ff8f91;
-  background: rgba(237, 66, 69, 0.16);
+color: #ff8f91;
+background: rgba(237, 66, 69, 0.16);
 }
 #du-panel .q-badge.reward {
-  color: #ffd9a0;
-  background: rgba(224, 145, 58, 0.16);
+color: #ffd9a0;
+background: rgba(224, 145, 58, 0.16);
 }
 #du-panel .q-do {
-  margin-top: 9px;
-  padding: 7px;
+margin-top: 9px;
+padding: 7px;
+}
+@media (max-height: 620px) {
+#du-panel .pf-banner {
+margin: -11px -11px 0;
+}
 }
