@@ -79,7 +79,7 @@
       function wrapModule(path, content) {
         if (path.endsWith(".css")) {
           const safeId = "tw-css-" + path.replace(/[^a-z0-9]/gi, "-");
-          return `(() => {
+          return `/*@tw:${path}*/(() => {
             const old = document.getElementById(${JSON.stringify(safeId)});
             if (old) old.remove();
             const st = document.createElement("style");
@@ -88,7 +88,7 @@
             document.head.appendChild(st);
           })();`;
         }
-        return content;
+        return `/*@tw:${path}*/\n${content}`;
       }
 
       function finishWindow(label, cfg) {
