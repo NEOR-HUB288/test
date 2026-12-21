@@ -1,6 +1,6 @@
 /* =========================================================
    TacyWeb Settings Layout (PC Only)
-   Copia espessura, cor e alinhamento exatos da linha nativa
+   Visual nativo com altura dos subitens travada contra colapso
    ========================================================= */
 
 #tw-nav-group.tw-native-clone {
@@ -10,8 +10,8 @@
     --tw-line-w: 2px;
     --tw-bar-w: 2px;
     --tw-bar-h: 16px;
-    --tw-line-top: 6px;
-    --tw-line-bottom: 6px;
+    --tw-line-top: 8px;
+    --tw-line-bottom: 8px;
     --tw-line-color: rgba(255, 255, 255, 0.22);
     --tw-font-size: 14px;
     --tw-font-weight: 500;
@@ -41,7 +41,7 @@
     padding: 0 0 0 var(--tw-text-pad);
 }
 
-/* Linha vertical guia com a mesma espessura (2px), cor, topo e base do Discord */
+/* Linha vertical guia com espessura (2px) e cor idênticas ao Discord */
 .tw-tree-list::before {
     content: "";
     position: absolute;
@@ -53,13 +53,15 @@
     background: var(--tw-line-color);
 }
 
-/* Subitens com a mesma altura, fonte e recuo dos itens de "Conta" */
+/* Subitens compactos e travados na altura nativa */
 .tw-tree-item {
     position: relative;
     display: flex;
     align-items: center;
     width: 100%;
     height: var(--tw-item-h);
+    min-height: 30px;
+    max-height: 36px;
     margin: 0;
     padding: 0;
     border: none;
@@ -83,7 +85,7 @@
     font-weight: var(--tw-font-weight);
 }
 
-/* Barrinha branca centralizada exatamente no eixo da linha guia */
+/* Barrinha branca centralizada no eixo da linha guia e alinhada com o texto */
 .tw-tree-item.active::before {
     content: "";
     position: absolute;
@@ -94,17 +96,6 @@
     height: var(--tw-bar-h);
     border-radius: 1px;
     background: #ffffff;
-}
-
-.tw-tree-item:first-child.active::before {
-    top: var(--tw-line-top);
-    transform: none;
-}
-
-.tw-tree-item:last-child.active::before {
-    top: auto;
-    bottom: var(--tw-line-bottom);
-    transform: none;
 }
 
 /* =========================================================
