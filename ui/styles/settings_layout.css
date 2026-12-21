@@ -13,8 +13,20 @@
     font-family: var(--font-primary, "gg sans", system-ui, sans-serif);
 }
 
-/* Botão principal da categoria "TacyWeb" */
-.tw-nav-cat {
+/* Preserva a estética nativa quando o botão "Conta" é clonado */
+.tw-nav-group.tw-cloned-mode {
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.tw-nav-group.tw-cloned-mode .tw-cloned-cat {
+    width: 100%;
+    cursor: pointer;
+}
+
+/* Botão principal da categoria "TacyWeb" (fallback quando não clonado) */
+.tw-nav-cat:not(.tw-cloned-cat) {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -31,12 +43,12 @@
     transition: background 0.14s ease, color 0.14s ease;
 }
 
-.tw-nav-cat:hover {
+.tw-nav-cat:not(.tw-cloned-cat):hover {
     background: rgba(255, 255, 255, 0.06);
     color: #f2f3f5;
 }
 
-.tw-nav-cat.active {
+.tw-nav-cat:not(.tw-cloned-cat).active {
     background: rgba(139, 92, 246, 0.18);
     color: #ffffff;
 }
