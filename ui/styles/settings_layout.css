@@ -1,6 +1,6 @@
 /* =========================================================
    TacyWeb Settings Layout (PC Only)
-   Visual nativo com altura dos subitens travada contra colapso
+   Blinda a sublista contra regras externas de altura/espaçamento
    ========================================================= */
 
 #tw-nav-group.tw-native-clone {
@@ -16,14 +16,17 @@
     --tw-font-size: 14px;
     --tw-font-weight: 500;
 
-    display: flex;
-    flex-direction: column;
-    margin-bottom: 4px;
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 0 0 auto !important;
+    height: auto !important;
+    margin-bottom: 4px !important;
     font-family: inherit;
 }
 
 #tw-nav-group.tw-native-clone .tw-native-cat {
     cursor: pointer;
+    flex: 0 0 auto !important;
 }
 
 #tw-nav-group.tw-native-clone .tw-native-cat.active {
@@ -31,18 +34,22 @@
     color: #ffffff;
 }
 
-/* Container da sublista posicionado no mesmo eixo horizontal nativo */
-.tw-tree-list {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-    margin: 2px 0 6px var(--tw-line-x);
-    padding: 0 0 0 var(--tw-text-pad);
+/* Container da sublista travado na altura real do conteúdo (sem espaço vazio) */
+#tw-nav-group .tw-tree-list {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    gap: 0 !important;
+    margin: 2px 0 6px var(--tw-line-x) !important;
+    padding: 0 0 0 var(--tw-text-pad) !important;
 }
 
 /* Linha vertical guia com espessura (2px) e cor idênticas ao Discord */
-.tw-tree-list::before {
+#tw-nav-group .tw-tree-list::before {
     content: "";
     position: absolute;
     left: 0;
@@ -53,20 +60,21 @@
     background: var(--tw-line-color);
 }
 
-/* Subitens compactos e travados na altura nativa */
-.tw-tree-item {
-    position: relative;
-    display: flex;
-    align-items: center;
-    width: 100%;
-    height: var(--tw-item-h);
-    min-height: 30px;
-    max-height: 36px;
-    margin: 0;
-    padding: 0;
-    border: none;
+/* Subitens compactos e colados verticalmente */
+#tw-nav-group .tw-tree-item {
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    max-height: 32px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
     border-radius: 6px;
-    background: transparent;
+    background: transparent !important;
     color: #949ba4;
     font-family: inherit;
     font-size: var(--tw-font-size);
@@ -76,17 +84,17 @@
     transition: color 0.12s ease;
 }
 
-.tw-tree-item:hover {
+#tw-nav-group .tw-tree-item:hover {
     color: #dbdee1;
 }
 
-.tw-tree-item.active {
+#tw-nav-group .tw-tree-item.active {
     color: #ffffff;
     font-weight: var(--tw-font-weight);
 }
 
 /* Barrinha branca centralizada no eixo da linha guia e alinhada com o texto */
-.tw-tree-item.active::before {
+#tw-nav-group .tw-tree-item.active::before {
     content: "";
     position: absolute;
     left: calc(-1 * var(--tw-text-pad) + (var(--tw-line-w) / 2) - (var(--tw-bar-w) / 2));
