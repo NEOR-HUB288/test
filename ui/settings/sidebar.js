@@ -144,16 +144,45 @@
         return navGroupEl;
     }
 
-    // Copia a tipografia de um subitem nativo (vale mesmo com a sublista oculta)
+    // Tipografia do subitem nativo, aplicada inline para não depender do CSS em cache
     function copyNativeFont() {
         const sublist = findNativeSublist(accountEl);
         const leaf = sublist && [...sublist.querySelectorAll("*")]
             .find((el) => !el.children.length && el.textContent.trim());
-        if (!leaf) return;
-        const style = getComputedStyle(leaf);
-        ["font-family", "font-size", "font-weight", "letter-spacing", "line-height"].forEach((prop) => {
-            navGroupEl.style.setProperty("--tw-" + prop, style.getPropertyValue(prop));
-        });
+        const style = leaf && getComputedStyle(leaf);
+        const read = (prop, fallback) => (style && style.getPropertyValue(prop)) || fallback;
+        const rules = {
+            "font-family": read("font-family", "inherit"),
+            "font-size": read("font-size", "16px"),
+            "font-weight": read("font-weight", "500"),
+            "letter-spacing": read("letter-spacing", "normal"),
+            "line-height": read("line-height", "20px"),
+            "height": "auto",
+            "min-height": "36px",
+            "flex": "0 0 auto",
+            "padding-top": "8px",
+            "padding-bottom": "8px"
+        };
+        for (const btn of subButtons.values()) {
+            for (const [prop, value] of Object.entries(rules)) {
+                btn.style.setProperty(prop, value, "important");
+            }
+        }
+    }
+
+    // Esconde a árvore de qualquer categoria nativa (ex.: "Dados e privacidade")
+    function hideSublistOf(item) {
+        let el = item;
+        for (let depth = 0; el && el !== rootEl && depth < 2; depth++, el = el.parentElement) {
+            const next = el.nextElementSibling;
+            if (!next || isOurs(next) || next.querySelector("svg")) continue;
+            const texts = [...next.querySelectorAll("*")]
+                .filter((node) => !node.children.length && node.textContent.trim());
+            if (texts.length >= 2) {
+                next.setAttribute("data-tw-hidden", "");
+                return;
+            }
+        }
     }
 
     // Liga o anel de foco só para quem navega pelo teclado
@@ -203,6 +232,7 @@
         if (!accountEl || !accountEl.isConnected) accountEl = findAccountButton(rootEl);
         const sublist = findNativeSublist(accountEl);
         if (sublist) sublist.setAttribute("data-tw-hidden", "");
+        rootEl.querySelectorAll("[data-tw-muted]").forEach(hideSublistOf);
     }
 
     function syncVisualState(snapshot) {
