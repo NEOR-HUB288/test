@@ -20,7 +20,7 @@
     let unsubscribe = null;
     let boundSidebarEl = null;
 
-    // Localiza o botão/item "Conta" na sidebar de configurações para inserir acima dele
+    // Localiza o item/botão "Conta" na sidebar nativa
     function findAccountAnchor(sidebarRoot) {
         const root = sidebarRoot || doc;
         const candidates = root.querySelectorAll('[role="tab"], [class*="item"], button, div');
@@ -35,30 +35,62 @@
         return null;
     }
 
-    // Cria o bloco visual da categoria TacyWeb e suas subcategorias
-    function buildNavGroup() {
-        const stateApi = TW.settingsState;
-        const subcats = stateApi ? stateApi.getSubcategories() : [];
+    // Troca apenas o texto interno preservando spans, ícones e classes nativas
+    function replaceNodeLabel(rootEl, newText) {
+        const walker = doc.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null);
+        let replaced = false;
+        let node;
+        while ((node = walker.nextNode())) {
+            if (node.nodeValue && node.nodeValue.trim()) {
+                if (!replaced) {
+                    node.nodeValue = newText;
+                    replaced = true;
+                } else {
+                    node.nodeValue = "";
+                }
+            }
+        }
+        if (!replaced) {
+            rootEl.textContent = newText;
+        }
+    }
 
-        subButtons = new Map();
+    // Clona o botão nativo de "Conta" para herdar 100% da estética original
+    function cloneCategoryButton(accountEl) {
+        const cloned = accountEl.cloneNode(true);
+        cloned.removeAttribute("id");
+        cloned.classList.add("tw-cloned-cat");
+        replaceNodeLabel(cloned, "TacyWeb");
 
-        const catIcon = mk("span", { className: "tw-cat-ico" }, [
-            createSvgEl("zap", 17)
-        ]);
-        const catTitle = mk("span", {}, ["TacyWeb"]);
-        const catBadge = mk("span", { className: "tw-cat-badge" }, ["PC"]);
+        // Se o item clonado tiver um SVG nativo, troca pelo ícone do TacyWeb mantendo o tamanho
+        const oldSvg = cloned.querySelector("svg");
+        if (oldSvg && typeof createSvgEl === "function") {
+            const w = Number(oldSvg.getAttribute("width")) || 18;
+            const newSvg = createSvgEl("zap", w);
+            if (oldSvg.getAttribute("class")) {
+                newSvg.setAttribute("class", oldSvg.getAttribute("class"));
+            }
+            oldSvg.replaceWith(newSvg);
+        }
 
-        catBtnEl = mk("button", {
-            type: "button",
-            className: "tw-nav-cat"
-        }, [catIcon, catTitle, catBadge]);
-
-        catBtnEl.onclick = () => {
+        cloned.onclick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
             if (TW.settingsState) {
                 TW.settingsState.openCategory();
             }
         };
 
+        return cloned;
+    }
+
+    // Monta o grupo clonado (Categoria "TacyWeb" + Subcategorias "Perfil" e "AutoQuest")
+    function buildClonedNavGroup(accountEl) {
+        const stateApi = TW.settingsState;
+        const subcats = stateApi ? stateApi.getSubcategories() : [];
+        subButtons = new Map();
+
+        catBtnEl = cloneCategoryButton(accountEl);
         subnavEl = mk("div", { className: "tw-subnav" });
 
         for (const item of subcats) {
@@ -69,7 +101,9 @@
             }, [ico, mk("span", {}, [item.label])]);
 
             btn.dataset.twTab = item.id;
-            btn.onclick = () => {
+            btn.onclick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
                 if (TW.settingsState) {
                     TW.settingsState.selectTab(item.id);
                 }
@@ -81,20 +115,31 @@
 
         navGroupEl = mk("div", {
             id: "tw-nav-group",
-            className: "tw-nav-group"
+            className: "tw-nav-group tw-cloned-mode"
         }, [catBtnEl, subnavEl]);
 
         return navGroupEl;
     }
 
-    // Atualiza o destaque visual da categoria e da subcategoria ativa
+    // Sincroniza o estado visual ativo entre o clone e o item nativo "Conta"
     function syncVisualState(snapshot) {
-        if (!navGroupEl) return;
+        if (!navGroupEl || !catBtnEl) return;
         const current = snapshot || (TW.settingsState && TW.settingsState.getState());
         if (!current) return;
 
         const isOpen = Boolean(current.isCategoryOpen);
         catBtnEl.classList.toggle("active", isOpen);
+        catBtnEl.setAttribute("aria-selected", String(isOpen));
+
+        // Se o item "Conta" tiver alguma classe de selecionado no tema, espelha quando TacyWeb abrir
+        const accountEl = findAccountAnchor();
+        if (accountEl && isOpen) {
+            const activeClasses = [...accountEl.classList].filter((c) => /selected|active/i.test(c));
+            for (const cls of activeClasses) {
+                catBtnEl.classList.add(cls);
+                accountEl.classList.remove(cls);
+            }
+        }
 
         for (const [id, btn] of subButtons.entries()) {
             const isTabActive = isOpen && current.activeTab === id;
@@ -102,7 +147,7 @@
         }
     }
 
-    // Detecta cliques nas abas originais do Discord (Conta, Perfis, etc.) para desmarcar TacyWeb
+    // Detecta cliques nas abas nativas (Conta, etc.) para desmarcar TacyWeb
     function bindNativeSidebarClicks(sidebarContainer) {
         if (!sidebarContainer || boundSidebarEl === sidebarContainer) return;
         boundSidebarEl = sidebarContainer;
@@ -118,7 +163,7 @@
         }, true);
     }
 
-    // Injeta a categoria TacyWeb exatamente acima de "Conta" (somente no PC)
+    // Injeta a categoria clonada logo acima de "Conta" (apenas no PC)
     function mount(explicitSidebar) {
         const stateApi = TW.settingsState;
         if (!stateApi || !stateApi.isDesktopPC()) return false;
@@ -132,7 +177,7 @@
         const anchor = findAccountAnchor(explicitSidebar);
         if (!anchor || !anchor.parentElement) return false;
 
-        const group = buildNavGroup();
+        const group = buildClonedNavGroup(anchor);
         const parent = anchor.parentElement;
         parent.insertBefore(group, anchor);
 
@@ -147,7 +192,6 @@
         return true;
     }
 
-    // Limpeza ao fechar as configurações
     function destroy() {
         if (unsubscribe) {
             unsubscribe();
@@ -163,7 +207,6 @@
         boundSidebarEl = null;
     }
 
-    // ---- Exportação no TW ----
     TW.settingsSidebar = {
         mount,
         syncVisualState,
