@@ -2,24 +2,60 @@
     const TW = (window.TW = window.TW || {});
     const { doc, mk } = TW;
 
+    let hcapPromise = null;
+
     function loadHCaptcha() {
         if (window.hcaptcha && window.hcaptcha.render) {
             return Promise.resolve(window.hcaptcha);
         }
-        return new Promise((resolve, reject) => {
+        if (hcapPromise) return hcapPromise;
+
+        hcapPromise = new Promise((resolve, reject) => {
             const cb = "__twHCapReady";
-            window[cb] = () => (window.hcaptcha ? resolve(window.hcaptcha) : reject(new Error("hCaptcha vazio")));
+            let timer = null;
+
+            const cleanup = () => {
+                if (timer) clearTimeout(timer);
+                delete window[cb];
+            };
+
+            window[cb] = () => {
+                cleanup();
+                if (window.hcaptcha && window.hcaptcha.render) {
+                    resolve(window.hcaptcha);
+                } else {
+                    hcapPromise = null;
+                    reject(new Error("hCaptcha vazio"));
+                }
+            };
+
             const s = doc.createElement("script");
             s.src = `https://hcaptcha.com{cb}`;
             s.async = true;
-            s.onerror = () => reject(new Error("Falha ao carregar hCaptcha"));
+            s.defer = true;
+            s.onerror = () => {
+                cleanup();
+                hcapPromise = null;
+                reject(new Error("Falha ao carregar hCaptcha"));
+            };
+
+            timer = setTimeout(() => {
+                cleanup();
+                hcapPromise = null;
+                reject(new Error("Tempo esgotado no hCaptcha"));
+            }, 15000);
+
             doc.head.appendChild(s);
-            setTimeout(() => reject(new Error("Tempo esgotado no hCaptcha")), 15000);
         });
+
+        return hcapPromise;
     }
 
     function solveCaptchaModal(cap) {
         return new Promise((resolve) => {
+            const old = doc.getElementById("tw-cap-bg");
+            if (old) old.remove();
+
             const bg = mk("div", { id: "tw-cap-bg" });
             const host = mk("div", {});
             const info = mk("div", { className: "dt-status dt-loading", style: "margin-bottom:10px" }, [
@@ -41,7 +77,10 @@
             doc.body.appendChild(bg);
 
             let wid = null;
+            let done = false;
             const finish = (tok) => {
+                if (done) return;
+                done = true;
                 try {
                     if (wid !== null && window.hcaptcha) window.hcaptcha.remove(wid);
                 } catch (_) { }
@@ -53,6 +92,7 @@
 
             loadHCaptcha()
                 .then((hc) => {
+                    if (done) return;
                     info.textContent = "Complete o desafio abaixo:";
                     info.className = "dt-status";
 
@@ -77,6 +117,7 @@
                     }
                 })
                 .catch((err) => {
+                    if (done) return;
                     info.textContent = err.message;
                     info.className = "dt-status dt-error";
                 });

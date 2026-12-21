@@ -2,24 +2,18 @@
     const TW = (window.TW = window.TW || {});
     const { mk, apiReq, getToken } = TW;
 
-    const guildInput = mk("input", {
-        id: "tw-msg-guild",
-        className: "dt-input",
-        type: "text",
-        placeholder: "ID do Servidor (Guild ID)"
-    });
-
     const channelInput = mk("input", {
         id: "tw-msg-channel",
         className: "dt-input",
         type: "text",
-        placeholder: "ID do Canal (Channel ID)"
+        placeholder: "ID do Canal ou DM (Channel ID)"
     });
 
     const msgInput = mk("textarea", {
         id: "tw-msg-text",
         className: "dt-input",
         rows: 4,
+        maxLength: 2000,
         placeholder: "Escreva sua mensagem... (Ctrl + Enter para enviar)"
     });
 
@@ -27,12 +21,17 @@
     const sentStatus = mk("div", { id: "tw-msg-status", className: "dt-status" });
 
     async function handleSend() {
-        const gv = guildInput.value.trim();
         const cv = channelInput.value.trim();
         const mv = msgInput.value.trim();
 
-        if (!gv || !cv || !mv) {
-            sentStatus.textContent = "Preencha ID do Servidor, ID do Canal e a Mensagem.";
+        if (!/^\d{15,21}$/.test(cv)) {
+            sentStatus.textContent = "Informe um ID de canal válido (apenas números).";
+            sentStatus.className = "dt-status dt-error";
+            return;
+        }
+
+        if (!mv) {
+            sentStatus.textContent = "Escreva uma mensagem antes de enviar.";
             sentStatus.className = "dt-status dt-error";
             return;
         }
@@ -50,6 +49,9 @@
         try {
             const res = await apiReq(`/channels/${cv}/messages`, "POST", { content: mv });
             if (!res.ok) {
+                if (res.status === 429 && res.data && res.data.retry_after) {
+                    throw new Error(`Muitas mensagens seguidas. Tente em ${Math.ceil(res.data.retry_after)}s.`);
+                }
                 throw new Error((res.data && res.data.message) || "Erro " + res.status);
             }
             sentStatus.textContent = "Mensagem enviada com sucesso.";
@@ -73,7 +75,6 @@
 
     const tabMessagesContent = mk("div", { className: "dt-group" }, [
         mk("label", { className: "dt-label" }, ["Enviar Mensagem"]),
-        guildInput,
         channelInput,
         msgInput,
         sendBtn,

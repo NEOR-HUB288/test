@@ -24,8 +24,12 @@
     };
 
     async function loadQuests() {
-        const r = await apiReq("/quests/@me");
-        return r.ok && r.data && Array.isArray(r.data.quests) ? r.data.quests : [];
+        try {
+            const r = await apiReq("/quests/@me");
+            return r && r.ok && r.data && Array.isArray(r.data.quests) ? r.data.quests : [];
+        } catch (_) {
+            return [];
+        }
     }
 
     async function loadOrbs() {
@@ -62,11 +66,25 @@
 
     const qUserStatus = (d) => (d && (d.quest_user_status || d.user_status || d)) || {};
 
+    const qFirstReward = (q) =>
+        q.config && q.config.rewards_config && q.config.rewards_config.rewards && q.config.rewards_config.rewards[0];
+
+    function qRewardType(q) {
+        const r = qFirstReward(q);
+        if (!r) return "other";
+        return r.type === 4 ? "orbs" : "item";
+    }
+
     function qReward(q) {
-        const r = q.config && q.config.rewards_config && q.config.rewards_config.rewards && q.config.rewards_config.rewards[0];
+        const r = qFirstReward(q);
         if (!r) return "Recompensa";
         if (r.type === 4) return `${r.orb_quantity} Orbs`;
         return (r.messages && r.messages.name) || "Recompensa";
+    }
+
+    function filterByReward(quests, filter = "all") {
+        if (filter === "all") return quests;
+        return quests.filter((q) => qRewardType(q) === filter);
     }
 
     function qDur(sec) {
@@ -96,9 +114,19 @@
     function qSortKey(q) {
         const pick = qPick(q);
         const vid = pick && pick.type.startsWith("WATCH_") ? 0 : 1;
-        const r = q.config && q.config.rewards_config && q.config.rewards_config.rewards && q.config.rewards_config.rewards[0];
-        const orbs = r && r.type === 4 ? 0 : 1;
+        const orbs = qRewardType(q) === "orbs" ? 0 : 1;
         return vid * 2 + orbs;
+    }
+
+    function startPolling(onUpdate, intervalMs = 60000) {
+        let timer = null;
+        const tick = async () => {
+            const [quests, orbs] = await Promise.all([loadQuests(), loadOrbs()]);
+            if (typeof onUpdate === "function") onUpdate({ quests, orbs });
+        };
+        tick();
+        timer = setInterval(tick, intervalMs);
+        return () => clearInterval(timer);
     }
 
     TW.questsApi = {
@@ -110,10 +138,13 @@
         qPick,
         qProgress,
         qUserStatus,
+        qRewardType,
         qReward,
+        filterByReward,
         qDur,
         qAsset,
         qStatus,
-        qSortKey
+        qSortKey,
+        startPolling
     };
 })();

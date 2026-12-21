@@ -1,10 +1,25 @@
 (() => {
     const TW = (window.TW = window.TW || {});
-    const { apiReq, sl } = TW;
+    const { apiReq } = TW;
     const api = TW.questsApi;
 
     let activeQuest = null;
-    let questCancel = false;
+    let abortCtrl = null;
+
+    function sleep(ms, signal) {
+        return new Promise((resolve) => {
+            if (signal && signal.aborted) return resolve();
+            const timer = setTimeout(() => {
+                if (signal) signal.removeEventListener("abort", onAbort);
+                resolve();
+            }, ms);
+            const onAbort = () => {
+                clearTimeout(timer);
+                resolve();
+            };
+            if (signal) signal.addEventListener("abort", onAbort, { once: true });
+        });
+    }
 
     async function claimQuest(q, headers) {
         const body = { platform: 0, location: 11, metadata_sealed: null };
@@ -50,7 +65,19 @@
         return res;
     }
 
-    async function completeQuest(q, onProgress) {
+    async function claimAll(quests, useCaptcha = true) {
+        let claimed = 0;
+        let failed = 0;
+        for (const q of quests) {
+            const res = useCaptcha ? await claimWithCaptcha(q) : await claimQuest(q);
+            if (res.ok) claimed++;
+            else failed++;
+            await sleep(800);
+        }
+        return { claimed, failed };
+    }
+
+    async function completeQuest(q, onProgress, signal) {
         const pick = api.qPick(q);
         if (!pick) throw new Error("Missão sem tarefa suportada.");
 
@@ -80,24 +107,26 @@
             if (++fails >= 10) throw new Error(`Progresso recusado pelo servidor (${res.status})`);
         };
 
+        const isCancelled = () => Boolean(signal && signal.aborted);
+
         if (type.startsWith("WATCH_")) {
             const enrolledAt = Date.parse(us.enrolled_at) || Date.now();
-            while (cur < target && !questCancel) {
+            while (cur < target && !isCancelled()) {
                 const allowed = Math.floor((Date.now() - enrolledAt) / 1000) + 10;
                 const next = Math.min(target, cur + 7);
                 if (next > allowed) {
-                    await sl(1000);
+                    await sleep(1000, signal);
                     continue;
                 }
 
                 const res = await apiReq(`/quests/${id}/video-progress`, "POST", { timestamp: next });
                 if (res.status === 429) {
-                    await sl(8000);
+                    await sleep(8000, signal);
                     continue;
                 }
                 if (res.status === 400) {
                     failed(res);
-                    await sl(5000);
+                    await sleep(5000, signal);
                     continue;
                 }
                 if (res.ok || res.status === 200) {
@@ -111,10 +140,10 @@
                     }
                 } else {
                     failed(res);
-                    await sl(5000);
+                    await sleep(5000, signal);
                     continue;
                 }
-                await sl(1000);
+                await sleep(1000, signal);
             }
         } else {
             const hb = (terminal) => {
@@ -127,15 +156,15 @@
             };
 
             let stuck = 0;
-            while (cur < target && !questCancel) {
+            while (cur < target && !isCancelled()) {
                 const res = await hb(false);
                 if (res.status === 429) {
-                    await sl(8000);
+                    await sleep(8000, signal);
                     continue;
                 }
                 if (!(res.ok || res.status === 200)) {
                     failed(res);
-                    await sl(10000);
+                    await sleep(10000, signal);
                     continue;
                 }
 
@@ -159,7 +188,11 @@
                     await hb(true);
                     throw new Error("O progresso parou de subir para esta missão.");
                 }
-                await sl(24000);
+                await sleep(24000, signal);
+            }
+
+            if (isCancelled()) {
+                await hb(true).catch(() => {});
             }
         }
 
@@ -167,7 +200,10 @@
     }
 
     async function runSingle(q) {
+        if (activeQuest && activeQuest.running) return false;
+
         const pick = api.qPick(q);
+        abortCtrl = new AbortController();
         activeQuest = {
             id: q.id,
             name: api.questName(q),
@@ -175,7 +211,6 @@
             target: (pick && pick.target) || 0,
             running: true
         };
-        questCancel = false;
 
         const ui = TW.questsUI;
         if (ui && TW.getCurrentTab && TW.getCurrentTab() === "quests") {
@@ -184,9 +219,13 @@
 
         let ok = false;
         try {
-            ok = await completeQuest(q, (c, t) => {
-                if (ui) ui.updateProgress(c, t);
-            });
+            ok = await completeQuest(
+                q,
+                (c, t) => {
+                    if (ui) ui.updateProgress(c, t);
+                },
+                abortCtrl.signal
+            );
 
             if (ok) {
                 const cl = await claimQuest(q);
@@ -199,13 +238,14 @@
                         ui.setStatus(`Missão concluída, mas recompensa pendente (${cl.error}).`, "dt-error");
                     }
                 }
-            } else if (questCancel && ui) {
+            } else if (abortCtrl.signal.aborted && ui) {
                 ui.setStatus(`Missão "${activeQuest.name}" cancelada.`, "");
             }
         } catch (err) {
             if (ui) ui.setStatus(`Erro: ${err.message}`, "dt-error");
         } finally {
             activeQuest.running = false;
+            abortCtrl = null;
         }
 
         return ok;
@@ -216,13 +256,14 @@
             return activeQuest;
         },
         get isCancelled() {
-            return questCancel;
+            return Boolean(abortCtrl && abortCtrl.signal.aborted);
         },
         cancel() {
-            questCancel = true;
+            if (abortCtrl) abortCtrl.abort();
         },
         claimQuest,
         claimWithCaptcha,
+        claimAll,
         completeQuest,
         runSingle
     };

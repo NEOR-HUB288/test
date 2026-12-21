@@ -5,6 +5,8 @@
 
     const tabQuestsContent = mk("div", {});
     let questFilter = "available";
+    let rewardFilter = "all"; // "all" | "orbs" | "item"
+    let autoRunEnabled = localStorage.getItem("tw_aq_autorun") === "1";
     let questStatusMsg = "";
     let questStatusKind = "";
 
@@ -68,6 +70,7 @@
             return;
         }
 
+        // Cabeçalho: Saldo de Orbs + Botão Atualizar
         const orbsVal = mk("span", {}, ["..."]);
         const refreshBtn = mk(
             "button",
@@ -80,6 +83,44 @@
             mk("div", { className: "tw-box tw-row-between" }, [
                 mk("div", { style: "font-size:13px;font-weight:600;color:#f2f3f5" }, ["Orbs: ", orbsVal]),
                 refreshBtn
+            ])
+        );
+
+        // Barra de Configurações: Interruptor Auto-Execução + Filtro de Recompensa
+        const autoToggle = mk("input", { type: "checkbox" });
+        autoToggle.checked = autoRunEnabled;
+        autoToggle.onchange = () => {
+            autoRunEnabled = autoToggle.checked;
+            localStorage.setItem("tw_aq_autorun", autoRunEnabled ? "1" : "0");
+            if (TW.questsAutorun && typeof TW.questsAutorun.setEnabled === "function") {
+                TW.questsAutorun.setEnabled(autoRunEnabled);
+            }
+            setQuestStatus(
+                autoRunEnabled ? "Auto-execução ativada." : "Auto-execução desativada.",
+                autoRunEnabled ? "dt-success" : ""
+            );
+        };
+
+        const rewSelect = mk(
+            "select",
+            {
+                style: "background:#1e1f22;color:#dbdee1;border:1px solid #3f4147;border-radius:4px;padding:4px 8px;font-size:12px"
+            },
+            [
+                mk("option", { value: "all" }, ["Todas recompensas"]),
+                mk("option", { value: "orbs" }, ["Apenas Orbs"]),
+                mk("option", { value: "item" }, ["Apenas Itens"])
+            ]
+        );
+        rewSelect.value = rewardFilter;
+
+        tabQuestsContent.appendChild(
+            mk("div", { className: "tw-box tw-row-between", style: "gap:8px;flex-wrap:wrap" }, [
+                mk("label", { style: "display:flex;align-items:center;gap:6px;font-size:12px;color:#dbdee1;cursor:pointer" }, [
+                    autoToggle,
+                    "Auto-executar"
+                ]),
+                rewSelect
             ])
         );
 
@@ -113,10 +154,20 @@
 
         const claimable = (q) => {
             const us = q.user_status || {};
+            const rewExp = q.config?.rewards_config?.rewards_expire_at;
+            if (rewExp && new Date(rewExp).getTime() < Date.now()) return false;
             return !!us.completed_at && !us.claimed_at;
         };
 
+        const matchReward = (q) => {
+            if (rewardFilter === "all") return true;
+            if (typeof api.qRewardType === "function") return api.qRewardType(q) === rewardFilter;
+            const r = q.config?.rewards_config?.rewards?.[0];
+            return rewardFilter === "orbs" ? r?.type === 4 : r?.type !== 4;
+        };
+
         const inFilter = (q, f) => {
+            if (!matchReward(q)) return false;
             const s = api.qStatus(q);
             if (f === "available") return s === "available" || s === "pending";
             if (f === "done") return s === "done";
@@ -132,6 +183,24 @@
 
         const pillsWrap = mk("div", { className: "tw-pills" });
         const listWrap = mk("div", {});
+
+        const updatePillsCount = () => {
+            pillsWrap.innerHTML = "";
+            filters.forEach(([key, label]) => {
+                const count = quests.filter((q) => inFilter(q, key)).length;
+                const pill = mk(
+                    "button",
+                    { className: "tw-pill" + (key === questFilter ? " on" : ""), type: "button" },
+                    [`${label} (${count})`]
+                );
+                pill.onclick = () => {
+                    questFilter = key;
+                    updatePillsCount();
+                    drawList();
+                };
+                pillsWrap.appendChild(pill);
+            });
+        };
 
         const drawList = () => {
             listWrap.innerHTML = "";
@@ -180,7 +249,6 @@
                     mk("div", { className: "tw-sub" }, [taskLabel]),
                     mk("div", { className: "tw-rew" }, [api.qReward(q)])
                 ]);
-
                 if (isRewTab) {
                     const cBtn = mk(
                         "button",
@@ -195,6 +263,7 @@
                         if (res.ok) {
                             setQuestStatus(`Recompensa de "${api.questName(q)}" coletada!`, "dt-success");
                             renderQuestsTab();
+
                         } else {
                             cBtn.disabled = false;
                             cBtn.textContent = "Coletar Recompensa";
@@ -215,7 +284,6 @@
                     };
                     infoCol.appendChild(doBtn);
                 }
-
                 const card = mk("div", { className: "tw-card", style: "align-items:flex-start" }, [
                     thumb
                         ? mk("img", {
@@ -231,30 +299,21 @@
                 listWrap.appendChild(card);
             }
         };
-
-        filters.forEach(([key, label]) => {
-            const count = quests.filter((q) => inFilter(q, key)).length;
-            const pill = mk(
-                "button",
-                { className: "tw-pill" + (key === questFilter ? " on" : ""), type: "button" },
-                [`${label} (${count})`]
-            );
-            pill.onclick = () => {
-                questFilter = key;
-                pillsWrap.querySelectorAll(".tw-pill").forEach((el) => el.classList.remove("on"));
-                pill.classList.add("on");
-                drawList();
-            };
-            pillsWrap.appendChild(pill);
-        });
+        rewSelect.onchange = () => {
+            rewardFilter = rewSelect.value;
+            updatePillsCount();
+            drawList();
+        };
         tabQuestsContent.appendChild(pillsWrap);
         tabQuestsContent.appendChild(listWrap);
+        updatePillsCount();
         drawList();
     }
     TW.questsUI = {
         render: renderQuestsTab,
         setStatus: setQuestStatus,
-        updateProgress: updateProgressUI
+        updateProgress: updateProgressUI,
+        isAutoRunEnabled: () => autoRunEnabled
     };
     if (TW.registerTab) {
         TW.registerTab({

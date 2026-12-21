@@ -1,231 +1,618 @@
-/* Caixas internas e alinhamentos */
-.tw-box {
-  background: #2b2d31;
-  border-radius: 6px;
-  padding: 10px 12px;
-  margin-bottom: 10px;
-}
-
-.tw-row-between {
+/* ===== Estatísticas (Perfil, Orbs, Detalhes) ===== */
+#du-panel .du-stat {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-/* Filtros em pílulas */
-.tw-pills {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 10px;
-  flex-wrap: wrap;
-}
-
-.tw-pill {
-  background: #2b2d31;
-  border: none;
-  border-radius: 16px;
-  color: #b5bac1;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 5px 12px;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.tw-pill:hover {
-  background: #3f4248;
-  color: #f2f3f5;
-}
-
-.tw-pill.on {
-  background: #5865f2;
-  color: #ffffff;
-}
-
-/* Cartões de Missões, Amigos e Servidores */
-.tw-card {
-  display: flex;
   gap: 11px;
-  background: #2b2d31;
-  border-radius: 6px;
-  padding: 10px;
-  margin-bottom: 8px;
-  align-items: center;
+  padding: 9px 11px;
+  margin: 5px 0;
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
 }
 
-.tw-thumb {
-  width: 44px;
-  height: 44px;
-  border-radius: 8px;
-  object-fit: cover;
-  background: #1e1f22;
+#du-panel .du-stat .si {
+  display: flex;
+  color: var(--acc);
   flex: 0 0 auto;
+}
+
+#du-panel .du-stat .sl {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: var(--mut);
+}
+
+#du-panel .du-stat .sv {
+  flex: 1;
+  text-align: right;
+  font-size: 12.5px;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#du-panel .du-stat.click {
+  cursor: pointer;
+}
+
+#du-panel .du-stat.click:hover {
+  border-color: rgba(139, 92, 246, 0.35);
+}
+
+/* ===== Listas (Amigos e Servidores) ===== */
+#du-panel .du-li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  margin: 4px 0;
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+#du-panel .du-li .av {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: var(--bg3);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
   font-size: 14px;
-  color: #f2f3f5;
+  font-weight: 700;
+  color: #fff;
+  overflow: hidden;
 }
 
-.tw-thumb.round {
-  border-radius: 50%;
+#du-panel .du-li .av.sq {
+  border-radius: 10px;
 }
 
-.tw-info {
+#du-panel .du-li .av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+#du-panel .du-li .inf {
   flex: 1;
   min-width: 0;
 }
 
-.tw-name {
-  font-size: 14px;
+#du-panel .du-li .nm {
+  font-size: 13px;
   font-weight: 600;
-  color: #f2f3f5;
+  color: #fff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.tw-sub {
-  font-size: 12px;
-  color: #949ba4;
+#du-panel .du-li .sb {
+  font-size: 11px;
+  color: var(--mut);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#du-panel .du-li .ac {
+  display: flex;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+
+#du-panel .du-ib {
+  display: flex;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: none;
+  color: var(--mut);
+  cursor: pointer;
+  transition:
+    color 0.12s,
+    background 0.12s,
+    border-color 0.12s;
+}
+
+#du-panel .du-ib:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+#du-panel .du-ib.red:hover {
+  color: #fff;
+  background: var(--red);
+  border-color: var(--red);
+}
+
+#du-panel .du-ib.warn:hover {
+  color: #fff;
+  background: var(--warn);
+  border-color: var(--warn);
+}
+
+#du-panel .du-ib.on {
+  color: var(--acc);
+  border-color: rgba(139, 92, 246, 0.5);
+}
+
+#du-panel .owner {
+  font-size: 9px;
+  font-weight: 700;
+  color: #000;
+  background: var(--warn);
+  padding: 1px 5px;
+  border-radius: 4px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+/* ===== Aba Painel (Perfil) ===== */
+#du-panel .pf-banner {
+  height: 100px;
+  margin: -14px -14px 0;
+  background: linear-gradient(135deg, #5865f2, #8b5cf6);
+  background-size: cover;
+  background-position: center;
+}
+
+#du-panel .pf-av {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  border: 5px solid var(--bg);
+  background: var(--bg3);
+  overflow: hidden;
+  margin: -42px 0 0 2px;
+  position: relative;
+  z-index: 1;
+}
+
+#du-panel .pf-av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+#du-panel .pf-nm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 19px;
+  font-weight: 800;
+  color: #fff;
+  margin-top: 10px;
+}
+
+#du-panel .pf-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--bg3);
+  border: 1px solid var(--line);
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
+#du-panel .pf-tag img {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+
+#du-panel .pf-un {
+  font-size: 13px;
+  color: var(--mut);
+  margin-top: 3px;
+}
+
+#du-panel .pf-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 12px 0;
+}
+
+#du-panel .pf-badges img {
+  width: 24px;
+  height: 24px;
+}
+
+#du-panel .pf-nitro {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #ffd9a0;
+  background: rgba(224, 145, 58, 0.13);
+  border: 1px solid rgba(224, 145, 58, 0.3);
+  padding: 3px 9px;
+  border-radius: 20px;
+}
+
+#du-panel .pf-nums {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+#du-panel .pf-num {
+  flex: 1;
+  text-align: center;
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 4px;
+}
+
+#du-panel .pf-num .n {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+}
+
+#du-panel .pf-num .l {
+  font-size: 10px;
+  color: var(--mut);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
   margin-top: 2px;
 }
 
-/* Badges de status e recompensas */
-.tw-badge {
-  font-size: 10px;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 4px;
-  text-transform: uppercase;
-  flex: 0 0 auto;
-}
-
-.tw-badge.available {
-  background: rgba(88, 101, 242, 0.25);
-  color: #949cf7;
-}
-
-.tw-badge.pending {
-  background: rgba(240, 178, 50, 0.2);
-  color: #f0b232;
-}
-
-.tw-badge.done {
-  background: rgba(35, 165, 90, 0.2);
-  color: #23a55a;
-}
-
-.tw-badge.expired {
-  background: rgba(242, 63, 67, 0.2);
-  color: #f23f43;
-}
-
-.tw-badge.reward {
-  background: rgba(240, 178, 50, 0.2);
-  color: #ffd9a0;
-}
-
-.tw-rew {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 600;
-  color: #f0b232;
-  background: rgba(240, 178, 50, 0.12);
-  padding: 2px 7px;
-  border-radius: 4px;
-  margin-top: 5px;
-}
-
-/* Barra de progresso da missão */
-.tw-bar-bg {
-  width: 100%;
-  height: 8px;
-  background: #1e1f22;
-  border-radius: 4px;
-  overflow: hidden;
-  margin: 12px 0 8px;
-}
-
-.tw-bar-fill {
-  height: 100%;
-  width: 0%;
-  background: #5865f2;
-  transition: width 0.25s ease;
-}
-
-.tw-empty {
-  text-align: center;
-  color: #949ba4;
-  font-size: 13px;
-  padding: 18px 0;
-}
-
-/* Interruptores (Toggles) */
-.tw-toggle {
+/* ===== Interruptores (Toggles) ===== */
+#du-panel .du-tg {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  background: #2b2d31;
-  padding: 10px 12px;
-  border-radius: 6px;
-  margin-bottom: 8px;
+  gap: 11px;
+  padding: 11px;
+  margin: 5px 0;
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
   cursor: pointer;
 }
 
-.tw-sw {
+#du-panel .du-tg .tgi {
+  display: flex;
+  color: var(--acc);
+  flex: 0 0 auto;
+}
+
+#du-panel .du-tg .tgt {
+  flex: 1;
+  min-width: 0;
+}
+
+#du-panel .du-tg .tgt b {
+  display: block;
+  font-size: 13px;
+  color: #fff;
+  font-weight: 600;
+}
+
+#du-panel .du-tg .tgt small {
+  font-size: 11px;
+  color: var(--mut);
+}
+
+#du-panel .du-tg .du-cntb {
+  display: block;
+  margin-top: 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #a78bfa;
+}
+
+#du-panel .du-sw {
+  position: relative;
   width: 38px;
   height: 22px;
-  border-radius: 11px;
-  background: #4e5058;
-  position: relative;
   flex: 0 0 auto;
-  transition: background 0.15s ease;
+  border-radius: 11px;
+  background: #2a2a34;
+  transition: background 0.15s;
 }
 
-.tw-sw::after {
+#du-panel .du-sw::after {
   content: "";
   position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 16px;
-  height: 16px;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  background: #ffffff;
-  transition: transform 0.15s ease;
+  background: #fff;
+  transition: transform 0.15s;
 }
 
-.tw-toggle.on .tw-sw {
-  background: #23a55a;
+#du-panel .du-tg.on .du-sw {
+  background: var(--acc);
 }
 
-.tw-toggle.on .tw-sw::after {
+#du-panel .du-tg.on .du-sw::after {
   transform: translateX(16px);
 }
 
-/* Modal de verificação hCaptcha */
-#tw-cap-bg {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.78);
-  z-index: 2147483645;
+/* ===== Linha Dupla (Orbs + Auto Quest Toggle) ===== */
+#du-panel .du-duo {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  font-family: var(--font-primary, "gg sans", system-ui, sans-serif);
+  align-items: stretch;
+  gap: 8px;
+  margin: 5px 0;
 }
 
-#tw-cap-box {
-  background: #313338;
-  color: #dbdee1;
-  border-radius: 8px;
-  padding: 20px;
+#du-panel .du-duo > * {
+  margin: 0;
+}
+
+#du-panel .du-duo .du-stat {
+  flex: 0 1 auto;
+  gap: 8px;
+  padding: 9px 12px;
+}
+
+#du-panel .du-duo .du-stat .sv {
+  flex: 0 0 auto;
+  text-align: left;
+  font-weight: 700;
+}
+
+#du-panel .du-duo .du-tg {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 9px;
+  padding: 9px 11px;
+}
+
+#du-panel .du-duo .du-tg .tgt b {
+  white-space: normal;
+  line-height: 1.25;
+  font-size: 12.5px;
+}
+
+/* ===== Painel Expansível de Filtros e Verificação de Missões ===== */
+#du-panel .du-qset {
+  margin: 8px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg2);
+  overflow: hidden;
+}
+
+#du-panel .du-qset-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: 100%;
-  max-width: 360px;
-  text-align: center;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  padding: 10px 11px;
+  border: none;
+  background: none;
+  color: var(--txt);
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+}
+
+#du-panel .du-qset-h:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+#du-panel .du-qset-h .i {
+  display: flex;
+  color: var(--acc);
+  flex: 0 0 auto;
+}
+
+#du-panel .du-qset-h .t {
+  flex: 0 0 auto;
+}
+
+#du-panel .du-qset-h .s {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--mut);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+}
+
+#du-panel .du-qset-h .chev {
+  display: flex;
+  color: var(--mut);
+  flex: 0 0 auto;
+  transition: transform 0.15s;
+}
+
+#du-panel .du-qset.open .du-qset-h .chev {
+  transform: rotate(180deg);
+  color: var(--acc);
+}
+
+#du-panel .du-qset-b {
+  display: none;
+  padding: 2px 11px 11px;
+  border-top: 1px solid var(--line);
+}
+
+#du-panel .du-qset.open .du-qset-b {
+  display: block;
+}
+
+#du-panel .du-qrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+#du-panel .du-qrow .lbl {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: #c9c9d1;
+  font-weight: 600;
+}
+
+#du-panel .du-qrow .du-sel {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 10px;
+}
+
+#du-panel .du-qrow .du-btn {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+
+#du-panel .du-qset .du-tg {
+  margin: 10px 0 0;
+  background: var(--bg);
+}
+
+#du-panel .du-qset .du-sec {
+  margin: 12px 0 7px;
+}
+
+#du-panel .du-qset .du-pills {
+  justify-content: flex-start;
+  margin-bottom: 0;
+}
+
+/* ===== Pílulas de Filtro e Cartões de Missão ===== */
+#du-panel .du-pills {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+#du-panel .du-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--bg2);
+  color: var(--mut);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#du-panel .du-pill:hover {
+  color: var(--txt);
+}
+
+#du-panel .du-pill.on {
+  color: #fff;
+  background: rgba(139, 92, 246, 0.18);
+  border-color: rgba(139, 92, 246, 0.45);
+}
+
+#du-panel .q-card {
+  display: flex;
+  gap: 11px;
+  padding: 11px;
+  margin: 6px 0;
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+#du-panel .q-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--bg3);
+  flex: 0 0 auto;
+}
+
+#du-panel .q-body {
+  flex: 1;
+  min-width: 0;
+}
+
+#du-panel .q-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#du-panel .q-name {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#du-panel .q-meta {
+  font-size: 11px;
+  color: var(--mut);
+  margin-top: 3px;
+}
+
+#du-panel .q-reward {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffd9a0;
+  background: rgba(224, 145, 58, 0.13);
+  border: 1px solid rgba(224, 145, 58, 0.3);
+  padding: 1px 8px;
+  border-radius: 20px;
+  margin-top: 6px;
+}
+
+#du-panel .q-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  flex: 0 0 auto;
+}
+
+#du-panel .q-badge.available {
+  color: #c4b5fd;
+  background: rgba(139, 92, 246, 0.16);
+}
+
+#du-panel .q-badge.pending {
+  color: #f0b674;
+  background: rgba(224, 145, 58, 0.16);
+}
+
+#du-panel .q-badge.done {
+  color: #7ee0a3;
+  background: rgba(59, 165, 93, 0.16);
+}
+#du-panel .q-badge.expired {
+  color: #ff8f91;
+  background: rgba(237, 66, 69, 0.16);
+}
+#du-panel .q-badge.reward {
+  color: #ffd9a0;
+  background: rgba(224, 145, 58, 0.16);
+}
+#du-panel .q-do {
+  margin-top: 9px;
+  padding: 7px;
 }
