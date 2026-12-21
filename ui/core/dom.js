@@ -1,6 +1,7 @@
 (() => {
     const TW = (window.TW = window.TW || {});
     const doc = document;
+    const SVG_NS = "http://w3.org";
 
     const sl = (ms) => new Promise((r) => setTimeout(r, ms));
     const slCancel = async (ms, ctx) => {
@@ -23,11 +24,11 @@
 
     const esc = (s) =>
         String(s == null ? "" : s)
-            .replace(/&/g, "&" + "amp;")
-            .replace(/</g, "&" + "lt;")
-            .replace(/>/g, "&" + "gt;")
-            .replace(/"/g, "&" + "quot;")
-            .replace(/'/g, "&" + "#39;");
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
 
     const initials = (name) =>
         (name || "?")
@@ -87,14 +88,20 @@
     const icon = (name, size = 18) =>
         '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (P[name] || "") + "</svg>";
 
+    const createSvgEl = (name, size = 18) => {
+        const wrap = doc.createElement("span");
+        wrap.style.display = "inline-flex";
+        wrap.innerHTML = icon(name, size);
+        return wrap.firstElementChild || wrap;
+    };
+
     const mkGear = () => {
-        const svgNS = "http://w3.org";
-        const svg = doc.createElementNS(svgNS, "svg");
+        const svg = doc.createElementNS(SVG_NS, "svg");
         svg.setAttribute("width", "20");
         svg.setAttribute("height", "20");
         svg.setAttribute("viewBox", "0 0 24 24");
         svg.setAttribute("fill", "currentColor");
-        const path = doc.createElementNS(svgNS, "path");
+        const path = doc.createElementNS(SVG_NS, "path");
         path.setAttribute(
             "d",
             "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"
@@ -149,7 +156,7 @@
     }
     function copy(text) {
         try {
-            if (window.DiscordNative && window.DiscordNative.clipboard && window.DiscordNative.clipboard.copy) {
+            if (window.DiscordNative?.clipboard?.copy) {
                 window.DiscordNative.clipboard.copy(String(text));
             } else {
                 navigator.clipboard.writeText(String(text));
@@ -159,256 +166,36 @@
             toast("Falha ao copiar", "err");
         }
     }
-    function duConfirm({ title, message, danger, confirmLabel = "Confirmar", cancelLabel = "Cancelar", requireCheck }) {
-        return new Promise((resolve) => {
-            const bg = el("div", { id: "du-modalbg" });
-            const modalBox = el("div", { id: "du-modal" });
-
-            const mi = el("div", { className: "mi" + (danger ? " danger" : "") });
-            mi.innerHTML = icon(danger ? "alert" : "shield", 22);
-
-            const mt = el("div", { className: "mt" }, [String(title || "")]);
-            const mm = el("div", { className: "mm", style: "white-space:pre-line" }, [String(message || "")]);
-
-            modalBox.appendChild(mi);
-            modalBox.appendChild(mt);
-            modalBox.appendChild(mm);
-
-            let chkInput = null;
-            if (requireCheck) {
-                chkInput = el("input", { type: "checkbox", className: "du-cb" });
-                const lbl = el("label", { className: "mchk" }, [chkInput, el("span", {}, [String(requireCheck)])]);
-                modalBox.appendChild(lbl);
+    // ---- Gatilho Automático da Categoria TacyWeb nas Configurações (PC Only) ----
+    let settingsObserver = null;
+    let bootTimer = null;
+    function tryMountSettings() {
+        const stateApi = TW.settingsState;
+        if (!stateApi || !stateApi.isDesktopPC()) return;
+        if (TW.settingsSidebar && typeof TW.settingsSidebar.mount === "function") {
+            const mounted = TW.settingsSidebar.mount();
+            if (mounted && TW.settingsViewLoader && typeof TW.settingsViewLoader.init === "function") {
+                TW.settingsViewLoader.init();
             }
-
-            const cancelBtn = el("button", { className: "du-btn cancel", type: "button" }, [cancelLabel]);
-            const okBtn = el("button", {
-                className: "du-btn " + (danger ? "red" : "acc") + " ok",
-                type: "button",
-                disabled: !!requireCheck
-            }, [confirmLabel]);
-
-            const macts = el("div", { className: "macts" }, [cancelBtn, okBtn]);
-            modalBox.appendChild(macts);
-            bg.appendChild(modalBox);
-            doc.body.appendChild(bg);
-
-            requestAnimationFrame(() => bg.classList.add("on"));
-
-            if (chkInput) {
-                chkInput.onchange = (e) => { okBtn.disabled = !e.target.checked; };
-            }
-
-            let settled = false;
-            const onKey = (e) => {
-                if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(false); }
-                else if (e.key === "Enter" && !okBtn.disabled && !(e.target && e.target.classList && e.target.classList.contains("cancel"))) {
-                    e.preventDefault(); e.stopPropagation(); done(true);
-                }
-            };
-            const done = (v) => {
-                if (settled) return;
-                settled = true;
-                doc.removeEventListener("keydown", onKey, true);
-                bg.classList.remove("on");
-                setTimeout(() => bg.remove(), 130);
-                resolve(v);
-            };
-            doc.addEventListener("keydown", onKey, true);
-            cancelBtn.onclick = () => done(false);
-            okBtn.onclick = () => done(true);
-            bg.onclick = (e) => { if (e.target === bg) done(false); };
-            (chkInput || cancelBtn).focus();
-        });
+        }
     }
-    const openSelects = new Set();
-    function duSelect(options, value) {
-        let cur = options.some((o) => o.value === value) ? value : options[0].value;
-        const btn = el("button", { className: "du-sel", type: "button" });
-        btn.innerHTML = '' + icon("chevron", 16) + "";
-        const sv = btn.querySelector(".sv");
-        const paint = () => { sv.textContent = (options.find((o) => o.value === cur) || options[0]).label; };
-        paint();
-        let dd = null;
-        const api = {
-            el: btn,
-            onchange: null,
-            get value() { return cur; },
-            set value(v) { if (options.some((o) => o.value === v)) { cur = v; paint(); } },
-            close: () => close()
+    function initSettingsBridge() {
+        if (initSettingsBridge.done) return;
+        initSettingsBridge.done = true;
+        const scheduleCheck = () => {
+            clearTimeout(bootTimer);
+            bootTimer = setTimeout(tryMountSettings, 80);
         };
-        const outside = (e) => { if (dd && !dd.contains(e.target) && !btn.contains(e.target)) close(); };
-        const onScroll = (e) => { if (dd && !dd.contains(e.target)) close(); };
-        function close() {
-            if (!dd) return;
-            const d = dd; dd = null;
-            openSelects.delete(api);
-            btn.classList.remove("open");
-            d.classList.remove("on");
-            setTimeout(() => d.remove(), 120);
-            doc.removeEventListener("pointerdown", outside, true);
-            doc.removeEventListener("scroll", onScroll, true);
-            window.removeEventListener("resize", close);
-        }
-        function choose(v) {
-            const changed = v !== cur;
-            cur = v; paint(); close();
-            if (changed && api.onchange) api.onchange(cur);
-        }
-        function open() {
-            if (dd) { close(); return; }
-            dd = el("div", { className: "du-dd" });
-            options.forEach((o) => {
-                const n = el("div", { className: "du-opt" + (o.value === cur ? " sel" : "") });
-                n.innerHTML = "" + esc(o.label) + '' + icon("check", 14) + "";
-                n.onclick = () => choose(o.value);
-                dd.appendChild(n);
-            });
-            doc.body.appendChild(dd);
-            const r = btn.getBoundingClientRect();
-            dd.style.width = r.width + "px";
-            dd.style.left = r.left + "px";
-            const h = dd.offsetHeight, below = window.innerHeight - r.bottom;
-            dd.style.top = (below >= h + 8 || below >= r.top ? r.bottom + 6 : Math.max(6, r.top - h - 6)) + "px";
-            btn.classList.add("open");
-            openSelects.add(api);
-            requestAnimationFrame(() => dd && dd.classList.add("on"));
-            doc.addEventListener("pointerdown", outside, true);
-            doc.addEventListener("scroll", onScroll, true);
-            window.addEventListener("resize", close);
-        }
-        btn.addEventListener("click", open);
-        return api;
+        settingsObserver = new MutationObserver(scheduleCheck);
+        settingsObserver.observe(doc.body, { childList: true, subtree: true });
+        scheduleCheck();
     }
-    const jobs = [];
-    let jobSeq = 0, jobsEl = null;
-    function jobsRoot() {
-        if (!jobsEl || !jobsEl.isConnected) {
-            jobsEl = doc.getElementById("du-jobs") || el("div", { id: "du-jobs" });
-            if (!jobsEl.isConnected) doc.body.appendChild(jobsEl);
-        }
-        return jobsEl;
+    if (doc.readyState === "loading") {
+        doc.addEventListener("DOMContentLoaded", initSettingsBridge);
+    } else {
+        initSettingsBridge();
     }
-    function jobEta(j, now = Date.now()) {
-        if (!j || !(j.total > 0) || j.done >= j.total || j.cancelled) return "";
-        const s = j.samples;
-        if (!s || s.length < 2) return "";
-        const a = s[0], dd = j.done - a.d, dt = now - a.t;
-        if (dd <= 0 || dt < 4000) return "";
-        const left = (j.total - j.done) / (dd / dt);
-        if (!isFinite(left) || left <= 0) return "";
-        const txt = fmtDur(left);
-        return "~" + txt + " " + (txt === "1s" || txt === "1 min" ? "restante" : "restantes");
-    }
-    function paintJobs() {
-        const root = jobsRoot();
-        root.classList.toggle("on", jobs.length > 0);
-        for (const j of jobs) {
-            if (!j.node || !j.node.isConnected) {
-                j.node = el("div", { className: "du-job" });
-                j.node.innerHTML =
-                    '' + icon(j.icon, 15) + '' + icon("x", 14) + "" +
-                    '' +
-                    '';
-                j.node.querySelector(".jx").onclick = () => {
-                    j.cancelled = true;
-                    j.status = "Cancelando…";
-                    if (j.onCancel) try { j.onCancel(); } catch (_) { }
-                    paintJobs();
-                };
-                root.appendChild(j.node);
-            }
-            j.node.querySelector(".jt").textContent = j.title;
-            j.node.querySelector(".js").textContent = j.status;
-            j.node.querySelector(".je").textContent = jobEta(j);
-            const f = j.node.querySelector(".jfill");
-            if (j.total > 0) {
-                f.className = "jfill";
-                f.style.width = Math.min(100, Math.round((j.done / j.total) * 100)) + "%";
-            } else {
-                f.className = "jfill ind";
-            }
-        }
-    }
-    function startJob(title, iconName, status) {
-        const j = {
-            id: ++jobSeq, title, icon: iconName || "zap", done: 0, total: 0,
-            status: status || "Iniciando…", cancelled: false, node: null, samples: []
-        };
-        j.update = (done, total, st) => {
-            j.done = done; j.total = total;
-            if (st != null) j.status = st;
-            const now = Date.now();
-            if (j.samples.length && done < j.samples[j.samples.length - 1].d) j.samples.length = 0;
-            if (!j.samples.length || j.samples[j.samples.length - 1].d !== done) j.samples.push({ t: now, d: done });
-            while (j.samples.length > 2 && now - j.samples[0].t > 120000) j.samples.shift();
-            paintJobs();
-        };
-        j.note = (st) => { j.status = st; paintJobs(); };
-        j.end = () => { const i = jobs.indexOf(j); if (i >= 0) jobs.splice(i, 1); if (j.node) { j.node.remove(); j.node = null; } paintJobs(); };
-        jobs.push(j);
-        paintJobs();
-        return j;
-    }
-    function runJob(title, iconName, status, fn) {
-        const j = startJob(title, iconName, status);
-        (async () => {
-            try { await fn(j); }
-            catch (e) { toast(e && e.message ? e.message : String(e), "err", title); }
-            finally { j.end(); }
-        })();
-        return j;
-    }
-    const TIP_ROOTS = "#du-panel,#du-modalbg,#du-jobs,#du-toasts";
-    let tipEl = null, tipTarget = null, tipTimer = null;
-    function initHelpers() {
-        if (initHelpers.done) return;
-        initHelpers.done = true;
-        doc.addEventListener("mouseover", (e) => {
-            const tg = e.target && e.target.closest ? e.target : null;
-            const root = tg && tg.closest(TIP_ROOTS);
-            let t = root ? tg.closest("[title],[data-du-tip]") : null;
-            if (t && !root.contains(t)) t = null;
-            if (t && t.hasAttribute("title")) {
-                const v = t.getAttribute("title");
-                t.removeAttribute("title");
-                if (v) t.setAttribute("data-du-tip", v);
-            }
-            if (t === tipTarget) return;
-            clearTimeout(tipTimer);
-            tipTarget = null;
-            if (tipEl) tipEl.classList.remove("on");
-            if (!t || !t.getAttribute("data-du-tip")) return;
-            tipTarget = t;
-            tipTimer = setTimeout(() => {
-                if (tipTarget !== t || !t.isConnected) return;
-                if (!tipEl || !tipEl.isConnected) {
-                    tipEl = doc.getElementById("du-tip") || el("div", { id: "du-tip" });
-                    if (!tipEl.isConnected) doc.body.appendChild(tipEl);
-                }
-                tipEl.textContent = t.getAttribute("data-du-tip");
-                tipEl.classList.add("on");
-                const r = t.getBoundingClientRect();
-                let x = r.left + r.width / 2 - tipEl.offsetWidth / 2;
-                let y = r.top - tipEl.offsetHeight - 8;
-                if (y < 6) y = r.bottom + 8;
-                x = Math.max(6, Math.min(window.innerWidth - tipEl.offsetWidth - 6, x));
-                tipEl.style.left = x + "px";
-                tipEl.style.top = y + "px";
-            }, 350);
-        }, true);
-        doc.addEventListener("error", (e) => {
-            const img = e.target;
-            if (!img || img.tagName !== "IMG" || !img.hasAttribute("data-fb")) return;
-            const fb = img.getAttribute("data-fb");
-            img.removeAttribute("data-fb");
-            if (fb === "remove") img.remove();
-            else if (fb === "hide") img.style.visibility = "hidden";
-            else if (fb.startsWith("src:")) img.src = fb.slice(4);
-            else if (fb.startsWith("text:")) { const p = img.parentElement; if (p) p.textContent = fb.slice(5); }
-        }, true);
-    }
-    initHelpers();
+    // ---- Exportações no TW ----
     TW.doc = doc;
     TW.el = el;
     TW.mk = el;
@@ -417,22 +204,8 @@
     TW.sl = sl;
     TW.slCancel = slCancel;
     TW.icon = icon;
+    TW.createSvgEl = createSvgEl;
     TW.mkGear = mkGear;
     TW.toast = toast;
     TW.copy = copy;
-    TW.confirm = duConfirm;
-    TW.duConfirm = duConfirm;
-    TW.select = duSelect;
-    TW.duSelect = duSelect;
-    TW.openSelects = openSelects;
-    TW.jobs = jobs;
-    TW.startJob = startJob;
-    TW.runJob = runJob;
-    TW.jobEta = jobEta;
-    TW.fmtDur = fmtDur;
-    TW.hideTip = () => {
-        clearTimeout(tipTimer);
-        tipTarget = null;
-        if (tipEl) tipEl.classList.remove("on");
-    };
 })();

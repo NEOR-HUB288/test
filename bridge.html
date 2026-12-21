@@ -17,15 +17,18 @@
       const REPO = "test";
       const BRANCH = "main";
 
+      // Ordem exata de injeção: CSS -> Config -> Core -> Tools -> Settings UI
       const DEFAULT_FILES = [
         "ui/styles/base.css",
         "ui/styles/cards.css",
-        "ui/core/dom.js",
-        "ui/core/auth.js",
-        "ui/core/components.js",
-        "ui/core/modal.js",
+        "ui/styles/settings_layout.css",
+        "ui/styles/settings_dropdown.css",
         "config/platform.js",
         "config/performance.js",
+        "ui/core/components.js",
+        "ui/core/components_widgets.js",
+        "ui/core/auth.js",
+        "ui/core/modal.js",
         "tools/profile/perfil.js",
         "tools/messages/sender.js",
         "tools/autoquest/AutoQuest_List/api.js",
@@ -36,7 +39,14 @@
         "tools/social/friends.js",
         "tools/social/guilds.js",
         "tools/social/manager.js",
-        "tools/cleaner/messages.js"
+        "tools/cleaner/messages.js",
+        "ui/settings/state.js",
+        "ui/settings/views/perfil_view.js",
+        "ui/settings/views/autoquest_view.js",
+        "ui/settings/topbar_dropdown.js",
+        "ui/settings/view_loader.js",
+        "ui/settings/sidebar.js",
+        "ui/core/dom.js"
       ];
 
       if (!window.opener) {
