@@ -1,9 +1,20 @@
 /* =========================================================
    TacyWeb Settings Layout (PC Only)
-   Alinhamento pixel a pixel com a árvore nativa de "Conta"
+   Usa as medidas reais copiadas do menu nativo de "Conta"
    ========================================================= */
 
 #tw-nav-group.tw-native-clone {
+    --tw-line-x: 17px;
+    --tw-text-pad: 18px;
+    --tw-item-h: 32px;
+    --tw-bar-w: 2px;
+    --tw-bar-h: 16px;
+    --tw-line-top: 6px;
+    --tw-line-bottom: 6px;
+    --tw-line-color: rgba(255, 255, 255, 0.16);
+    --tw-font-size: 14px;
+    --tw-font-weight: 500;
+
     display: flex;
     flex-direction: column;
     margin-bottom: 4px;
@@ -19,44 +30,43 @@
     color: #ffffff;
 }
 
-/* Container da sublista alinhado no eixo exato do ícone de "Conta" */
+/* Container da sublista posicionado no mesmo eixo horizontal nativo */
 .tw-tree-list {
     position: relative;
     display: flex;
     flex-direction: column;
     gap: 0;
-    margin: 2px 0 6px 17px;
-    padding: 0 0 0 18px;
+    margin: 2px 0 6px var(--tw-line-x);
+    padding: 0 0 0 var(--tw-text-pad);
 }
 
-/* Linha vertical guia desenhada via ::before para começar e terminar
-   exatamente na altura dos textos (sem sobrar ponta acima ou abaixo) */
+/* Linha vertical guia com o mesmo topo, base e cor do Discord */
 .tw-tree-list::before {
     content: "";
     position: absolute;
     left: 0;
-    top: 6px;
-    bottom: 6px;
+    top: var(--tw-line-top);
+    bottom: var(--tw-line-bottom);
     width: 1px;
-    background: rgba(255, 255, 255, 0.16);
+    background: var(--tw-line-color);
 }
 
-/* Subitens nativos (Perfil, AutoQuest) */
+/* Subitens com a mesma altura, fonte e recuo dos itens de "Conta" */
 .tw-tree-item {
     position: relative;
     display: flex;
     align-items: center;
     width: 100%;
-    height: 32px;
+    height: var(--tw-item-h);
     margin: 0;
-    padding: 0 6px;
+    padding: 0;
     border: none;
     border-radius: 6px;
     background: transparent;
     color: #949ba4;
     font-family: inherit;
-    font-size: 14px;
-    font-weight: 500;
+    font-size: var(--tw-font-size);
+    font-weight: var(--tw-font-weight);
     text-align: left;
     cursor: pointer;
     transition: color 0.12s ease;
@@ -68,33 +78,30 @@
 
 .tw-tree-item.active {
     color: #ffffff;
-    font-weight: 500;
+    font-weight: var(--tw-font-weight);
 }
 
-/* Barrinha branca fina (2px x 18px) centralizada exatamente no eixo
-   da linha guia de 1px: padding-left (18px) + 0.5px = 18.5px */
+/* Barrinha branca centralizada exatamente no eixo da linha de 1px */
 .tw-tree-item.active::before {
     content: "";
     position: absolute;
-    left: -18.5px;
+    left: calc(-1 * var(--tw-text-pad) + 0.5px - (var(--tw-bar-w) / 2));
     top: 50%;
     transform: translateY(-50%);
-    width: 2px;
-    height: 18px;
+    width: var(--tw-bar-w);
+    height: var(--tw-bar-h);
     border-radius: 1px;
     background: #ffffff;
 }
 
-/* No PRIMEIRO item, o topo da barra branca coincide com o topo da linha guia (6px) */
 .tw-tree-item:first-child.active::before {
-    top: 6px;
+    top: var(--tw-line-top);
     transform: none;
 }
 
-/* No ÚLTIMO item, a base da barra branca coincide com o fim da linha guia (6px) */
 .tw-tree-item:last-child.active::before {
     top: auto;
-    bottom: 6px;
+    bottom: var(--tw-line-bottom);
     transform: none;
 }
 
