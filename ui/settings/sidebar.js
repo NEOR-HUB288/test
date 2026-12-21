@@ -11,7 +11,6 @@
     let boundSidebarEl = null;
     let nativeSyncTimer = null;
 
-    // Localiza o botão "Conta" na sidebar nativa
     function findAccountButton(sidebarRoot) {
         const root = sidebarRoot || doc;
         const candidates = root.querySelectorAll('[role="tab"], [class*="item"], button, div');
@@ -27,7 +26,6 @@
         return null;
     }
 
-    // Sobe até o bloco pai que agrupa [Botão Conta + Sublista]
     function findAccountGroupContainer(accountBtn) {
         if (!accountBtn) return null;
         const parent = accountBtn.parentElement;
@@ -40,7 +38,6 @@
         return accountBtn;
     }
 
-    // Troca o texto preservando spans e classes internas
     function setNativeText(el, text) {
         const walker = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
         let done = false;
@@ -58,7 +55,6 @@
         if (!done) el.textContent = text;
     }
 
-    // Desenha o ícone do TacyWeb dentro do <svg> clonado do botão "Conta"
     function applyTacyIcon(svgEl) {
         if (!svgEl) return;
         svgEl.setAttribute("viewBox", "0 0 24 24");
@@ -81,7 +77,58 @@
         el.removeAttribute("aria-current");
     }
 
-    // Clona apenas o botão "Conta" e monta a árvore limpa de subcategorias
+    // Copia as medidas reais do menu nativo ("Conta" + "Informações da conta") via DOM
+    function copyNativeMetrics(accountBtn) {
+        if (!navGroupEl || !accountBtn) return;
+        const accGroup = findAccountGroupContainer(accountBtn);
+        if (!accGroup || accGroup === accountBtn || accGroup.children.length < 2) return;
+
+        const nativeList = accGroup.children[1];
+        const nativeFirstItem = nativeList.children[0];
+        if (!nativeFirstItem) return;
+
+        const groupRect = accGroup.getBoundingClientRect();
+        const listRect = nativeList.getBoundingClientRect();
+        const itemRect = nativeFirstItem.getBoundingClientRect();
+        const listStyle = getComputedStyle(nativeList);
+        const itemStyle = getComputedStyle(nativeFirstItem);
+        const beforeStyle = getComputedStyle(nativeList, "::before");
+
+        // Copia recuo horizontal, altura do item e posição exata da linha guia nativa
+        const lineX = Math.max(0, Math.round(listRect.left - groupRect.left));
+        const textPadLeft = Math.max(12, Math.round(itemRect.left - listRect.left + (parseFloat(itemStyle.paddingLeft) || 0)));
+
+        navGroupEl.style.setProperty("--tw-line-x", lineX + "px");
+        navGroupEl.style.setProperty("--tw-text-pad", textPadLeft + "px");
+        navGroupEl.style.setProperty("--tw-item-h", Math.round(itemRect.height || 32) + "px");
+        navGroupEl.style.setProperty("--tw-font-size", itemStyle.fontSize || "14px");
+        navGroupEl.style.setProperty("--tw-font-weight", itemStyle.fontWeight || "500");
+
+        if (beforeStyle && beforeStyle.content !== "none") {
+            const topVal = parseFloat(beforeStyle.top);
+            const botVal = parseFloat(beforeStyle.bottom);
+            if (!isNaN(topVal)) navGroupEl.style.setProperty("--tw-line-top", topVal + "px");
+            if (!isNaN(botVal)) navGroupEl.style.setProperty("--tw-line-bottom", botVal + "px");
+            if (beforeStyle.backgroundColor && beforeStyle.backgroundColor !== "rgba(0, 0, 0, 0)") {
+                navGroupEl.style.setProperty("--tw-line-color", beforeStyle.backgroundColor);
+            }
+        } else if (listStyle.borderLeftWidth && parseFloat(listStyle.borderLeftWidth) > 0) {
+            navGroupEl.style.setProperty("--tw-line-top", "0px");
+            navGroupEl.style.setProperty("--tw-line-bottom", "0px");
+            navGroupEl.style.setProperty("--tw-line-color", listStyle.borderLeftColor);
+        }
+
+        // Copia a altura e largura exatas da barrinha branca do item ativo nativo
+        const nativeActive = nativeList.querySelector('[aria-selected="true"], [class*="selected"], [class*="active"]') || nativeFirstItem;
+        const barStyle = getComputedStyle(nativeActive, "::before");
+        if (barStyle && barStyle.content !== "none") {
+            const barW = parseFloat(barStyle.width);
+            const barH = parseFloat(barStyle.height);
+            if (barW > 0 && barW < 10) navGroupEl.style.setProperty("--tw-bar-w", barW + "px");
+            if (barH > 0 && barH < 40) navGroupEl.style.setProperty("--tw-bar-h", barH + "px");
+        }
+    }
+
     function buildClonedBlock(accountBtn) {
         const anchorGroup = findAccountGroupContainer(accountBtn);
         const stateApi = TW.settingsState;
@@ -129,7 +176,6 @@
         return { block: navGroupEl, anchor: anchorGroup };
     }
 
-    // Sincroniza o estado ativo e tira a seleção de "Conta" enquanto TacyWeb estiver aberto
     function syncVisualState(snapshot) {
         if (!navGroupEl || !catBtnEl) return;
         const current = snapshot || (TW.settingsState && TW.settingsState.getState());
@@ -138,12 +184,12 @@
         const isOpen = Boolean(current.isCategoryOpen);
         const accountBtn = findAccountButton();
 
+        if (accountBtn) copyNativeMetrics(accountBtn);
+
         catBtnEl.classList.toggle("active", isOpen);
         catBtnEl.setAttribute("aria-selected", String(isOpen));
 
-        if (subnavEl) {
-            subnavEl.style.display = isOpen ? "flex" : "none";
-        }
+        if (subnavEl) subnavEl.style.display = isOpen ? "flex" : "none";
 
         if (accountBtn && isOpen) {
             const accGroup = findAccountGroupContainer(accountBtn);
@@ -196,15 +242,13 @@
 
         const { block, anchor } = buildClonedBlock(accountBtn);
         anchor.parentElement.insertBefore(block, anchor);
-
+        copyNativeMetrics(accountBtn);
         bindNativeSidebarClicks(explicitSidebar || anchor.parentElement);
-
         if (unsubscribe) {
             unsubscribe();
             unsubscribe = null;
         }
         unsubscribe = stateApi.subscribe(syncVisualState);
-
         stateApi.openCategory("perfil");
         clearInterval(nativeSyncTimer);
         let ticks = 0;
@@ -212,26 +256,21 @@
             syncVisualState();
             if (++ticks >= 8) clearInterval(nativeSyncTimer);
         }, 60);
-
         return true;
     }
-
     function destroy() {
         clearInterval(nativeSyncTimer);
         if (unsubscribe) {
             unsubscribe();
             unsubscribe = null;
         }
-        if (navGroupEl && navGroupEl.isConnected) {
-            navGroupEl.remove();
-        }
+        if (navGroupEl && navGroupEl.isConnected) navGroupEl.remove();
         navGroupEl = null;
         catBtnEl = null;
         subnavEl = null;
         subButtons.clear();
         boundSidebarEl = null;
     }
-
     TW.settingsSidebar = {
         mount,
         syncVisualState,
