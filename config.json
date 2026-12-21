@@ -1,5 +1,5 @@
 {
-  "version": "2.0.1",
+  "version": "2.0.2",
   "autoClose": true,
   "delaySeconds": 0,
   "files": [
@@ -7,6 +7,7 @@
     "ui/styles/cards.css",
     "ui/core/dom.js",
     "ui/core/auth.js",
+    "ui/core/components.js",
     "ui/core/modal.js",
     "config/platform.js",
     "config/performance.js",
