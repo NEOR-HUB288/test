@@ -9,13 +9,11 @@
     let subButtons = new Map();
     let activeCatClasses = "";
     let inactiveCatClasses = "";
-    let activeSubClasses = "";
-    let inactiveSubClasses = "";
     let unsubscribe = null;
     let boundSidebarEl = null;
     let nativeSyncTimer = null;
 
-    // Localiza o botão nativo "Conta"
+    // Localiza o botão nativo "Conta" na barra lateral
     function findAccountButton(sidebarRoot) {
         const root = sidebarRoot || doc;
         const candidates = root.querySelectorAll('[role="tab"], [class*="item"], button, div');
@@ -31,17 +29,18 @@
         return null;
     }
 
-    // Sobe até o bloco pai que agrupa [Botão Conta + Sublista nativa]
-    function findAccountGroupContainer(accountBtn) {
+    // Localiza a sublista nativa que fica logo abaixo de "Conta" (ex: "Informações da conta")
+    function findNativeAccountSublist(accountBtn) {
         if (!accountBtn) return null;
-        const parent = accountBtn.parentElement;
-        if (parent && parent.children.length >= 2) {
-            const secondChild = parent.children[1];
-            if (secondChild && secondChild.children.length >= 2) {
-                return parent;
-            }
+        const next = accountBtn.nextElementSibling;
+        if (next && /informações da conta|my account|senha/i.test(next.textContent || "")) {
+            return next;
         }
-        return accountBtn;
+        const parentNext = accountBtn.parentElement && accountBtn.parentElement.nextElementSibling;
+        if (parentNext && /informações da conta|my account|senha/i.test(parentNext.textContent || "")) {
+            return parentNext;
+        }
+        return null;
     }
 
     // Troca o texto preservando spans e estrutura interna nativa
@@ -62,7 +61,7 @@
         if (!done) el.textContent = text;
     }
 
-    // Troca apenas o desenho interno do SVG nativo sem alterar classes/tamanho
+    // Troca o desenho interno do SVG nativo com o namespace W3C válido
     function applyTacyIcon(svgEl) {
         if (!svgEl) return;
         svgEl.setAttribute("viewBox", "0 0 24 24");
@@ -74,29 +73,22 @@
         svgEl.appendChild(poly);
     }
 
-    // Clona o bloco inteiro de "Conta" mantendo as classes nativas dos subitens
-    function buildNativeClone(accountBtn) {
-        const accGroup = findAccountGroupContainer(accountBtn);
+    // Constrói o bloco [Botão TacyWeb clonado] + [Árvore Perfil / AutoQuest]
+    function buildNavBlock(accountBtn) {
         const stateApi = TW.settingsState;
         const subcats = stateApi ? stateApi.getSubcategories() : [];
         subButtons = new Map();
 
-        // Clona o bloco completo de Conta (cabeçalho + sublista nativa)
-        navGroupEl = accGroup.cloneNode(true);
-        navGroupEl.id = "tw-nav-group";
-
-        catBtnEl = navGroupEl.children[0] || navGroupEl;
-        subnavEl = navGroupEl.children[1] || null;
-
-        // Salva as classes nativas de categoria ativa/inativa
-        activeCatClasses = catBtnEl.className;
-        inactiveCatClasses = [...catBtnEl.classList]
+        activeCatClasses = accountBtn.className;
+        inactiveCatClasses = [...accountBtn.classList]
             .filter((c) => !/selected|active/i.test(c))
             .join(" ");
 
+        catBtnEl = accountBtn.cloneNode(true);
+        catBtnEl.removeAttribute("id");
+        catBtnEl.classList.add("tw-cat-btn");
         setNativeText(catBtnEl, "TacyWeb");
         applyTacyIcon(catBtnEl.querySelector("svg"));
-        catBtnEl.style.cursor = "pointer";
 
         catBtnEl.onclick = (e) => {
             e.preventDefault();
@@ -104,39 +96,35 @@
             if (TW.settingsState) TW.settingsState.openCategory();
         };
 
-        if (subnavEl && subnavEl.children.length >= 2) {
-            const nativeFirst = subnavEl.children[0];
-            const nativeSecond = subnavEl.children[1];
+        subnavEl = doc.createElement("div");
+        subnavEl.className = "tw-sublist";
 
-            // Captura as classes exatas de "Informações da conta" (ativo) e "Senha e segurança" (inativo)
-            activeSubClasses = nativeFirst.className;
-            inactiveSubClasses = nativeSecond.className;
+        for (const item of subcats) {
+            const btn = doc.createElement("button");
+            btn.type = "button";
+            btn.className = "tw-subitem";
+            btn.textContent = item.label;
+            btn.dataset.twTab = item.id;
 
-            const templateNode = nativeSecond.cloneNode(true);
-            subnavEl.innerHTML = "";
+            btn.onclick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (TW.settingsState) TW.settingsState.selectTab(item.id);
+            };
 
-            subcats.forEach((item, index) => {
-                const subEl = index === 0 ? nativeFirst : templateNode.cloneNode(true);
-                subEl.removeAttribute("id");
-                subEl.style.cursor = "pointer";
-                setNativeText(subEl, item.label);
-                subEl.dataset.twTab = item.id;
-
-                subEl.onclick = (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (TW.settingsState) TW.settingsState.selectTab(item.id);
-                };
-
-                subButtons.set(item.id, subEl);
-                subnavEl.appendChild(subEl);
-            });
+            subButtons.set(item.id, btn);
+            subnavEl.appendChild(btn);
         }
 
-        return { block: navGroupEl, anchor: accGroup };
+        navGroupEl = doc.createElement("div");
+        navGroupEl.id = "tw-nav-group";
+        navGroupEl.appendChild(catBtnEl);
+        navGroupEl.appendChild(subnavEl);
+
+        return navGroupEl;
     }
 
-    // Alterna apenas as classes nativas capturadas (sem CSS customizado na sidebar)
+    // Sincroniza estado ativo entre TacyWeb e a aba nativa Conta
     function syncVisualState(snapshot) {
         if (!navGroupEl || !catBtnEl) return;
         const current = snapshot || (TW.settingsState && TW.settingsState.getState());
@@ -144,33 +132,37 @@
 
         const isOpen = Boolean(current.isCategoryOpen);
         const accountBtn = findAccountButton();
+        const nativeSublist = findNativeAccountSublist(accountBtn);
 
         if (isOpen) {
-            if (activeCatClasses) catBtnEl.className = activeCatClasses;
+            if (activeCatClasses) catBtnEl.className = activeCatClasses + " tw-cat-btn active";
             catBtnEl.setAttribute("aria-selected", "true");
-            if (subnavEl) subnavEl.style.display = "";
+            if (subnavEl) subnavEl.style.display = "flex";
 
-            // Remove o destaque visual de "Conta" original enquanto TacyWeb está aberto
             if (accountBtn && inactiveCatClasses) {
                 accountBtn.className = inactiveCatClasses;
                 accountBtn.setAttribute("aria-selected", "false");
             }
+            if (nativeSublist) {
+                nativeSublist.style.display = "none";
+            }
         } else {
-            if (inactiveCatClasses) catBtnEl.className = inactiveCatClasses;
+            if (inactiveCatClasses) catBtnEl.className = inactiveCatClasses + " tw-cat-btn";
             catBtnEl.setAttribute("aria-selected", "false");
             if (subnavEl) subnavEl.style.display = "none";
+
+            if (nativeSublist) {
+                nativeSublist.style.display = "";
+            }
         }
 
         for (const [id, btn] of subButtons.entries()) {
             const isTabActive = isOpen && current.activeTab === id;
-            if (activeSubClasses && inactiveSubClasses) {
-                btn.className = isTabActive ? activeSubClasses : inactiveSubClasses;
-            }
+            btn.classList.toggle("active", isTabActive);
             btn.setAttribute("aria-selected", String(isTabActive));
         }
     }
 
-    // Devolve o foco ao menu nativo quando você clica em Conta ou outra aba
     function bindNativeSidebarClicks(sidebarContainer) {
         if (!sidebarContainer || boundSidebarEl === sidebarContainer) return;
         boundSidebarEl = sidebarContainer;
@@ -199,7 +191,11 @@
         const accountBtn = findAccountButton(explicitSidebar);
         if (!accountBtn || !accountBtn.parentElement) return false;
 
-        const { block, anchor } = buildNativeClone(accountBtn);
+        const anchor = accountBtn.parentElement.children.length <= 2 && accountBtn.parentElement.parentElement
+            ? accountBtn.parentElement
+            : accountBtn;
+
+        const block = buildNavBlock(accountBtn);
         anchor.parentElement.insertBefore(block, anchor);
 
         bindNativeSidebarClicks(explicitSidebar || anchor.parentElement);
@@ -227,6 +223,10 @@
             unsubscribe();
             unsubscribe = null;
         }
+        const accountBtn = findAccountButton();
+        const nativeSublist = findNativeAccountSublist(accountBtn);
+        if (nativeSublist) nativeSublist.style.display = "";
+
         if (navGroupEl && navGroupEl.isConnected) navGroupEl.remove();
         navGroupEl = null;
         catBtnEl = null;
