@@ -1,6 +1,6 @@
 /* =========================================================
    TacyWeb Settings Layout (PC Only)
-   Clona a estética nativa da sidebar e isola o scroll da view
+   Espelha a árvore vertical compacta de "Conta"
    ========================================================= */
 
 #tw-nav-group.tw-native-clone {
@@ -14,51 +14,61 @@
     cursor: pointer;
 }
 
-/* Mantém o fundo escuro nativo quando TacyWeb está selecionado */
 #tw-nav-group.tw-native-clone .tw-native-cat.active {
     background-color: rgba(255, 255, 255, 0.08);
     color: #ffffff;
 }
 
-/* Subitens nativos: sem caixa de fundo cinza, apenas texto e barrinha branca na esquerda */
-#tw-nav-group.tw-native-clone .tw-native-subitem {
-    position: relative;
-    background: transparent !important;
-    color: #949ba4;
-    cursor: pointer;
-    transition: color 0.12s ease;
-}
-
-#tw-nav-group.tw-native-clone .tw-native-subitem:hover {
-    color: #dbdee1;
-}
-
-#tw-nav-group.tw-native-clone .tw-native-subitem.active {
-    color: #ffffff !important;
-    font-weight: 600;
-}
-
-/* Barrinha branca vertical na esquerda do subitem ativo (igual "Informações da conta") */
-#tw-nav-group.tw-native-clone .tw-native-subitem.active::before {
-    content: "";
-    position: absolute;
-    left: -1px;
-    top: 6px;
-    bottom: 6px;
-    width: 2.5px;
-    border-radius: 2px;
-    background: #ffffff;
-}
-
-/* Fallback caso a sublista seja montada manualmente */
-.tw-subnav {
+/* Linha vertical contínua alinhada sob o ícone de TacyWeb (igual "Conta") */
+.tw-tree-list {
     position: relative;
     display: flex;
     flex-direction: column;
     gap: 2px;
-    margin: 4px 0 4px 18px;
-    padding-left: 14px;
-    border-left: 1.5px solid rgba(255, 255, 255, 0.12);
+    margin: 4px 0 6px 18px;
+    padding-left: 16px;
+    border-left: 1.5px solid rgba(255, 255, 255, 0.14);
+}
+
+/* Subitens compactos (Perfil e AutoQuest) */
+.tw-tree-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 30px;
+    padding: 0 8px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #949ba4;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: color 0.12s ease;
+}
+
+.tw-tree-item:hover {
+    color: #dbdee1;
+}
+
+.tw-tree-item.active {
+    color: #ffffff;
+    font-weight: 600;
+}
+
+/* Barrinha branca única sobre a linha vertical apenas no item ativo */
+.tw-tree-item.active::before {
+    content: "";
+    position: absolute;
+    left: -17.5px;
+    top: 5px;
+    bottom: 5px;
+    width: 2.5px;
+    border-radius: 2px;
+    background: #ffffff;
 }
 
 /* =========================================================
