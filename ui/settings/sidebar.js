@@ -78,6 +78,7 @@
     }
 
     // Copia as medidas reais do menu nativo ("Conta" + "Informações da conta") via DOM
+    // Copia a posição horizontal, recuo de texto e cor exatos da linha guia de "Conta"
     function copyNativeMetrics(accountBtn) {
         if (!navGroupEl || !accountBtn) return;
         const accGroup = findAccountGroupContainer(accountBtn);
@@ -94,18 +95,23 @@
         const itemStyle = getComputedStyle(nativeFirstItem);
         const beforeStyle = getComputedStyle(nativeList, "::before");
 
-        // Copia recuo horizontal, altura do item e posição exata da linha guia nativa
-        const lineX = Math.max(0, Math.round(listRect.left - groupRect.left));
-        const textPadLeft = Math.max(12, Math.round(itemRect.left - listRect.left + (parseFloat(itemStyle.paddingLeft) || 0)));
+        // Soma o deslocamento da lista com a posição real do ::before ou border-left nativo
+        const beforeLeft = beforeStyle && beforeStyle.content !== "none"
+            ? (parseFloat(beforeStyle.left) || 0)
+            : 0;
+        const lineX = Math.max(0, Math.round(listRect.left - groupRect.left + beforeLeft));
+
+        // Distância exata entre a linha guia e o início do texto ("Informações da conta")
+        const textStart = itemRect.left + (parseFloat(itemStyle.paddingLeft) || 0);
+        const lineAbsoluteX = groupRect.left + lineX;
+        const textPadLeft = Math.max(12, Math.round(textStart - lineAbsoluteX));
 
         navGroupEl.style.setProperty("--tw-line-x", lineX + "px");
         navGroupEl.style.setProperty("--tw-text-pad", textPadLeft + "px");
-        const rawH = Math.round(itemRect.height || 32);
-        const safeH = rawH >= 26 && rawH <= 38 ? rawH : 32;
-        navGroupEl.style.setProperty("--tw-item-h", safeH + "px");
         navGroupEl.style.setProperty("--tw-font-size", itemStyle.fontSize || "14px");
         navGroupEl.style.setProperty("--tw-font-weight", itemStyle.fontWeight || "500");
 
+        // Copia a cor e espessura exatas da linha cinza nativa
         if (beforeStyle && beforeStyle.content !== "none") {
             const topVal = parseFloat(beforeStyle.top);
             const botVal = parseFloat(beforeStyle.bottom);
@@ -120,10 +126,12 @@
             navGroupEl.style.setProperty("--tw-line-top", "0px");
             navGroupEl.style.setProperty("--tw-line-bottom", "0px");
             navGroupEl.style.setProperty("--tw-line-w", listStyle.borderLeftWidth);
-            navGroupEl.style.setProperty("--tw-line-color", listStyle.borderLeftColor);
+            if (listStyle.borderLeftColor && listStyle.borderLeftColor !== "rgba(0, 0, 0, 0)") {
+                navGroupEl.style.setProperty("--tw-line-color", listStyle.borderLeftColor);
+            }
         }
 
-        // Copia a altura e largura exatas da barrinha branca do item ativo nativo
+        // Copia a altura e largura exatas da barrinha branca ativa nativa
         const nativeActive = nativeList.querySelector('[aria-selected="true"], [class*="selected"], [class*="active"]') || nativeFirstItem;
         const barStyle = getComputedStyle(nativeActive, "::before");
         if (barStyle && barStyle.content !== "none") {
