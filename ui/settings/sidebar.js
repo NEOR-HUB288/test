@@ -1,18 +1,17 @@
 (() => {
     const TW = (window.TW = window.TW || {});
     const {
-    doc = document,
-    mk = (tag, props = {}, kids = []) => {
-        const n = document.createElement(tag);
-        Object.assign(n, props);
-        for (const c of [].concat(kids)) {
-            if (c != null) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
-        }
-        return n;
-    },
-    createSvgEl = () => document.createElementNS("http://w3.org", "svg")
-} = TW || {};
-
+        doc = document,
+        mk = (tag, props = {}, kids = []) => {
+            const n = document.createElement(tag);
+            Object.assign(n, props);
+            for (const c of [].concat(kids)) {
+                if (c != null) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+            }
+            return n;
+        },
+        createSvgEl = () => document.createElementNS("http://w3.org", "svg")
+    } = TW;
 
     let navGroupEl = null;
     let catBtnEl = null;
@@ -44,7 +43,7 @@
         subButtons = new Map();
 
         const catIcon = mk("span", { className: "tw-cat-ico" }, [
-            typeof createSvgEl === "function" ? createSvgEl("zap", 17) : "⚡"
+            createSvgEl("zap", 17)
         ]);
         const catTitle = mk("span", {}, ["TacyWeb"]);
         const catBadge = mk("span", { className: "tw-cat-badge" }, ["PC"]);
@@ -63,10 +62,7 @@
         subnavEl = mk("div", { className: "tw-subnav" });
 
         for (const item of subcats) {
-            const ico = typeof createSvgEl === "function"
-                ? createSvgEl(item.icon || "compass", 15)
-                : "•";
-
+            const ico = createSvgEl(item.icon || "compass", 15);
             const btn = mk("button", {
                 type: "button",
                 className: "tw-subitem"
