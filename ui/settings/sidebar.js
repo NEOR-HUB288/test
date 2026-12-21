@@ -27,7 +27,7 @@
         return null;
     }
 
-    // Sobe até o bloco pai que agrupa [Botão Conta + Lista de Subcategorias]
+    // Sobe até o bloco pai que agrupa [Botão Conta + Sublista]
     function findAccountGroupContainer(accountBtn) {
         if (!accountBtn) return null;
         const parent = accountBtn.parentElement;
@@ -40,7 +40,7 @@
         return accountBtn;
     }
 
-    // Troca o texto preservando a estrutura exata de spans e classes do Discord
+    // Troca o texto preservando spans e classes internas
     function setNativeText(el, text) {
         const walker = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
         let done = false;
@@ -58,7 +58,7 @@
         if (!done) el.textContent = text;
     }
 
-    // Substitui o desenho interno do SVG nativo pelo raio do TacyWeb sem perder classes/cores
+    // Desenha o ícone do TacyWeb dentro do <svg> clonado do botão "Conta"
     function applyTacyIcon(svgEl) {
         if (!svgEl) return;
         svgEl.setAttribute("viewBox", "0 0 24 24");
@@ -70,7 +70,6 @@
         svgEl.appendChild(poly);
     }
 
-    // Limpa classes de seleção/foco herdadas do clone
     function stripActiveClasses(el) {
         if (!el) return;
         for (const cls of [...el.classList]) {
@@ -82,103 +81,70 @@
         el.removeAttribute("aria-current");
     }
 
-    // Clona o bloco completo de "Conta" e adapta para TacyWeb -> [Perfil, AutoQuest]
+    // Clona apenas o botão "Conta" e monta a árvore limpa de subcategorias
     function buildClonedBlock(accountBtn) {
-        const groupContainer = findAccountGroupContainer(accountBtn);
+        const anchorGroup = findAccountGroupContainer(accountBtn);
         const stateApi = TW.settingsState;
         const subcats = stateApi ? stateApi.getSubcategories() : [];
         subButtons = new Map();
 
-        // Caso o container pai tenha [Botão Conta + Sublista], clona o bloco inteiro
-        if (groupContainer !== accountBtn && groupContainer.children.length >= 2) {
-            navGroupEl = groupContainer.cloneNode(true);
-            navGroupEl.id = "tw-nav-group";
-            navGroupEl.classList.add("tw-native-clone");
-
-            catBtnEl = navGroupEl.children[0];
-            subnavEl = navGroupEl.children[1];
-
-            setNativeText(catBtnEl, "TacyWeb");
-            applyTacyIcon(catBtnEl.querySelector("svg"));
-
-            // Pega o primeiro subitem ("Informações da conta") como molde de texto puro
-            const rawSubItems = [...subnavEl.children];
-            const subTemplate = rawSubItems[0];
-            subnavEl.innerHTML = "";
-
-            for (const item of subcats) {
-                const subBtn = subTemplate ? subTemplate.cloneNode(true) : doc.createElement("div");
-                stripActiveClasses(subBtn);
-                subBtn.classList.add("tw-native-subitem");
-                setNativeText(subBtn, item.label);
-                subBtn.dataset.twTab = item.id;
-
-                subBtn.onclick = (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (TW.settingsState) TW.settingsState.selectTab(item.id);
-                };
-
-                subButtons.set(item.id, subBtn);
-                subnavEl.appendChild(subBtn);
-            }
-        } else {
-            // Fallback se a estrutura da sidebar for plana
-            catBtnEl = accountBtn.cloneNode(true);
-            setNativeText(catBtnEl, "TacyWeb");
-            applyTacyIcon(catBtnEl.querySelector("svg"));
-
-            subnavEl = doc.createElement("div");
-            subnavEl.className = "tw-subnav";
-
-            for (const item of subcats) {
-                const btn = doc.createElement("button");
-                btn.type = "button";
-                btn.className = "tw-subitem tw-native-subitem";
-                btn.textContent = item.label;
-                btn.dataset.twTab = item.id;
-                btn.onclick = (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (TW.settingsState) TW.settingsState.selectTab(item.id);
-                };
-                subButtons.set(item.id, btn);
-                subnavEl.appendChild(btn);
-            }
-
-            navGroupEl = doc.createElement("div");
-            navGroupEl.id = "tw-nav-group";
-            navGroupEl.className = "tw-native-clone";
-            navGroupEl.appendChild(catBtnEl);
-            navGroupEl.appendChild(subnavEl);
-        }
-
+        catBtnEl = accountBtn.cloneNode(true);
+        catBtnEl.removeAttribute("id");
         catBtnEl.classList.add("tw-native-cat");
+        setNativeText(catBtnEl, "TacyWeb");
+        applyTacyIcon(catBtnEl.querySelector("svg"));
+
         catBtnEl.onclick = (e) => {
             e.preventDefault();
             e.stopPropagation();
             if (TW.settingsState) TW.settingsState.openCategory();
         };
 
-        return { block: navGroupEl, anchor: groupContainer };
+        subnavEl = doc.createElement("div");
+        subnavEl.className = "tw-tree-list";
+
+        for (const item of subcats) {
+            const subBtn = doc.createElement("button");
+            subBtn.type = "button";
+            subBtn.className = "tw-tree-item";
+            subBtn.textContent = item.label;
+            subBtn.dataset.twTab = item.id;
+
+            subBtn.onclick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (TW.settingsState) TW.settingsState.selectTab(item.id);
+            };
+
+            subButtons.set(item.id, subBtn);
+            subnavEl.appendChild(subBtn);
+        }
+
+        navGroupEl = doc.createElement("div");
+        navGroupEl.id = "tw-nav-group";
+        navGroupEl.className = "tw-native-clone";
+        navGroupEl.appendChild(catBtnEl);
+        navGroupEl.appendChild(subnavEl);
+
+        return { block: navGroupEl, anchor: anchorGroup };
     }
 
-    // Sincroniza estado ativo e remove o destaque de "Conta" enquanto TacyWeb estiver aberto
+    // Sincroniza o estado ativo e tira a seleção de "Conta" enquanto TacyWeb estiver aberto
     function syncVisualState(snapshot) {
         if (!navGroupEl || !catBtnEl) return;
         const current = snapshot || (TW.settingsState && TW.settingsState.getState());
         if (!current) return;
 
         const isOpen = Boolean(current.isCategoryOpen);
+        const accountBtn = findAccountButton();
+
         catBtnEl.classList.toggle("active", isOpen);
         catBtnEl.setAttribute("aria-selected", String(isOpen));
 
         if (subnavEl) {
-            subnavEl.style.display = isOpen ? "" : "none";
+            subnavEl.style.display = isOpen ? "flex" : "none";
         }
 
-        // Remove o destaque nativo de "Conta" e "Informações da conta" enquanto TacyWeb está ativo
-        const accountBtn = findAccountButton();
         if (accountBtn && isOpen) {
             const accGroup = findAccountGroupContainer(accountBtn);
             const activeClassList = [...accountBtn.classList].filter((c) => /selected|active/i.test(c));
@@ -200,7 +166,6 @@
         }
     }
 
-    // Detecta cliques nas abas nativas para devolver o controle ao Discord
     function bindNativeSidebarClicks(sidebarContainer) {
         if (!sidebarContainer || boundSidebarEl === sidebarContainer) return;
         boundSidebarEl = sidebarContainer;
@@ -240,7 +205,6 @@
         }
         unsubscribe = stateApi.subscribe(syncVisualState);
 
-        // Abre TacyWeb + Perfil automaticamente e reforça por 400ms contra o re-render inicial do React
         stateApi.openCategory("perfil");
         clearInterval(nativeSyncTimer);
         let ticks = 0;
@@ -267,6 +231,7 @@
         subButtons.clear();
         boundSidebarEl = null;
     }
+
     TW.settingsSidebar = {
         mount,
         syncVisualState,
