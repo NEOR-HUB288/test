@@ -1,6 +1,8 @@
 (() => {
     const TW = (window.TW = window.TW || {});
-    const { doc, mk } = TW;
+    const doc = TW.doc || document;
+    const { mk } = TW;
+
 
     let hostEl = null;
     let scrollEl = null;
