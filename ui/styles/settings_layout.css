@@ -7,7 +7,6 @@
     /* Valores reserva; o sidebar.js mede o botão e substitui os dois "x" */
     --tw-tree-x: 19px;
     --tw-text-x: 44px;
-    --tw-row-h: 32px;
     display: flex;
     flex: 0 0 auto;
     flex-direction: column;
@@ -48,7 +47,7 @@
     display: flex;
     flex: 0 0 auto;
     flex-direction: column;
-    margin: 4px 0 8px;
+    margin: 0 0 8px;
     padding: 0;
 }
 
@@ -67,15 +66,15 @@
 
 /* Linha guia cinza */
 #tw-nav-group .tw-sublist::before {
-    top: 7px;
-    bottom: 7px;
+    top: 8px;
+    bottom: 8px;
     background: var(--border-subtle, var(--background-modifier-accent, rgba(255, 255, 255, 0.14)));
 }
 
 /* Barrinha branca, exatamente sobre a linha */
 #tw-nav-group .tw-subitem.active::before {
-    top: calc((var(--tw-row-h) - 18px) / 2);
-    height: 18px;
+    top: 8px;
+    bottom: 8px;
     background: var(--interactive-active, #ffffff);
 }
 
@@ -83,21 +82,22 @@
     position: relative;
     box-sizing: border-box;
     display: flex;
-    flex: 0 0 var(--tw-row-h);
+    flex: 0 0 auto;
     align-items: center;
     width: 100%;
-    height: var(--tw-row-h);
-    min-height: 0;
+    height: auto;
+    min-height: 36px;
     margin: 0;
-    padding: 0 8px 0 var(--tw-text-x);
+    padding: 8px 8px 8px var(--tw-text-x);
     border: 0;
     border-radius: 6px;
     background: transparent;
     color: var(--interactive-normal, #949ba4);
-    font-family: inherit;
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 18px;
+    font-family: var(--tw-font-family, inherit);
+    font-size: var(--tw-font-size, 16px);
+    font-weight: var(--tw-font-weight, 500);
+    letter-spacing: var(--tw-letter-spacing, normal);
+    line-height: var(--tw-line-height, 20px);
     text-align: left;
     cursor: pointer;
     transition: color 0.12s ease;
@@ -111,8 +111,13 @@
     color: var(--interactive-active, #ffffff);
 }
 
-#tw-nav-group .tw-cat-btn:focus-visible,
-#tw-nav-group .tw-subitem:focus-visible {
+/* Sem borda azul ao abrir ou clicar; o anel só aparece navegando com Tab */
+#tw-nav-group:not(.tw-kb) :focus {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+#tw-nav-group.tw-kb :focus-visible {
     outline: 2px solid var(--focus-primary, #00a8fc);
     outline-offset: -2px;
 }
