@@ -1,6 +1,18 @@
 (() => {
     const TW = (window.TW = window.TW || {});
-    const { doc, mk, createSvgEl } = TW;
+    const {
+    doc = document,
+    mk = (tag, props = {}, kids = []) => {
+        const n = document.createElement(tag);
+        Object.assign(n, props);
+        for (const c of [].concat(kids)) {
+            if (c != null) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+        }
+        return n;
+    },
+    createSvgEl = () => document.createElementNS("http://w3.org", "svg")
+} = TW || {};
+
 
     let navGroupEl = null;
     let catBtnEl = null;
