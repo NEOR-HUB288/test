@@ -107,14 +107,17 @@
         if (beforeStyle && beforeStyle.content !== "none") {
             const topVal = parseFloat(beforeStyle.top);
             const botVal = parseFloat(beforeStyle.bottom);
+            const lineW = parseFloat(beforeStyle.width);
             if (!isNaN(topVal)) navGroupEl.style.setProperty("--tw-line-top", topVal + "px");
             if (!isNaN(botVal)) navGroupEl.style.setProperty("--tw-line-bottom", botVal + "px");
+            if (lineW > 0 && lineW < 10) navGroupEl.style.setProperty("--tw-line-w", lineW + "px");
             if (beforeStyle.backgroundColor && beforeStyle.backgroundColor !== "rgba(0, 0, 0, 0)") {
                 navGroupEl.style.setProperty("--tw-line-color", beforeStyle.backgroundColor);
             }
         } else if (listStyle.borderLeftWidth && parseFloat(listStyle.borderLeftWidth) > 0) {
             navGroupEl.style.setProperty("--tw-line-top", "0px");
             navGroupEl.style.setProperty("--tw-line-bottom", "0px");
+            navGroupEl.style.setProperty("--tw-line-w", listStyle.borderLeftWidth);
             navGroupEl.style.setProperty("--tw-line-color", listStyle.borderLeftColor);
         }
 
