@@ -1,7 +1,7 @@
 {
   "version": "2.0.2",
-  "autoClose": true,
-  "delaySeconds": 0,
+  "autoClose": false,
+  "delaySeconds": 10,
   "files": [
     "ui/styles/base.css",
     "ui/styles/cards.css",
