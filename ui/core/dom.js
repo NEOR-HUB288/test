@@ -1,7 +1,7 @@
 (() => {
     const TW = (window.TW = window.TW || {});
     const doc = document;
-    const SVG_NS = "http://www.w3.org/2000/svg";
+    const SVG_NS = "http://w3.org";
 
     const sl = (ms) => new Promise((r) => setTimeout(r, ms));
     const slCancel = async (ms, ctx) => {
