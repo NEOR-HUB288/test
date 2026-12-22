@@ -10,7 +10,7 @@
         }
         return n;
     },
-    createSvgEl = () => document.createElementNS("http://www.w3.org/2000/svg", "svg"),
+    createSvgEl = () => document.createElementNS("http://w3.org", "svg"),
     fmtDur = (ms) => Math.max(1, Math.round(ms / 1000)) + "s",
     toast = () => {}
 } = TW || {};
