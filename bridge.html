@@ -13,6 +13,7 @@
 
       const params = new URLSearchParams(location.search);
       const clientVer = params.get("v") || "";
+      const clientLang = params.get("lang") || navigator.language || "en";
       const USER = "NEOR-HUB288";
       const REPO = "test";
       const BRANCH = "main";
@@ -55,10 +56,38 @@
         return;
       }
 
+      // Traduz "Account" e "My Account". Nunca rejeita: em falha devolve lista vazia.
+      async function getTranslations(requested) {
+        const lang = /^zh/i.test(requested)
+          ? (/tw|hk|hant/i.test(requested) ? "zh-TW" : "zh-CN")
+          : requested.split("-")[0].toLowerCase();
+        if (lang === "en") return { lang, accountLabels: ["Account", "My Account"] };
+
+        const abort = new AbortController();
+        const timeout = setTimeout(() => abort.abort(), 4000);
+        try {
+          const accountLabels = await Promise.all(["Account", "My Account"].map(async (term) => {
+            const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl="
+              + encodeURIComponent(lang) + "&dt=t&q=" + encodeURIComponent(term);
+            const res = await fetch(url, { signal: abort.signal });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const data = await res.json();
+            return data[0].map((part) => part[0]).join("").trim();
+          }));
+          log(`Tradução (${lang}): ${accountLabels.join(", ")}`);
+          return { lang, accountLabels };
+        } catch (e) {
+          log(`Tradução indisponível (${lang}): ${e.message}`);
+          return { lang, accountLabels: [] };
+        } finally {
+          clearTimeout(timeout);
+        }
+      }
+
       async function getFreshFile(path) {
         const ts = Date.now();
-        const apiUrl = `https://github.com{USER}/${REPO}/contents/${path}?ref=${BRANCH}&t=${ts}`;
-        const rawUrl = `https://githubusercontent.com{USER}/${REPO}/${BRANCH}/${path}?t=${ts}`;
+        const apiUrl = `https://api.github.com/repos/${USER}/${REPO}/contents/${path}?ref=${BRANCH}&t=${ts}`;
+        const rawUrl = `https://raw.githubusercontent.com/${USER}/${REPO}/${BRANCH}/${path}?t=${ts}`;
         const localUrl = `./${path}?t=${ts}`;
 
         const sources = [
@@ -116,6 +145,9 @@
         }, 200);
       }
 
+      // Começa já, em paralelo com o download
+      const i18nPromise = getTranslations(clientLang);
+
       try {
         const cfgText = await getFreshFile("config.json");
         const cfg = JSON.parse(cfgText);
@@ -125,7 +157,8 @@
 
         if (clientVer && clientVer === cfg.version) {
           log(`Versão ${cfg.version} já está instalada.`);
-          window.opener.postMessage({ tw: "ok", version: cfg.version, autoClose, delaySeconds }, "*");
+          const i18n = await i18nPromise;
+          window.opener.postMessage({ tw: "ok", version: cfg.version, i18n, autoClose, delaySeconds }, "*");
           finishWindow(`TacyWeb v${cfg.version} já está atualizado!`, cfg);
           return;
         }
@@ -144,7 +177,8 @@
         const code = parts.join("\n;\n");
         log(`Módulos montados (${code.length} bytes).`);
 
-        window.opener.postMessage({ tw: "update", version: cfg.version, code, autoClose, delaySeconds }, "*");
+        const i18n = await i18nPromise;
+        window.opener.postMessage({ tw: "update", version: cfg.version, code, i18n, autoClose, delaySeconds }, "*");
         finishWindow(`Atualizado para v${cfg.version}!`, cfg);
       } catch (e) {
         msg.style.color = "#f23f43";

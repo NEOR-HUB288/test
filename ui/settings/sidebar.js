@@ -9,12 +9,11 @@
     const LEGACY_TABS = ["perfil", "autoquest"];
     const CLICKABLE = '[role="tab"], [role="button"], [role="treeitem"], [role="listitem"], [data-list-item-id], [data-tab-id], button, a';
     const ID_ATTRS = ["data-tab-id", "data-list-item-id", "data-settings-sidebar-item", "id"];
-    const labelCache = new Map();
-    const labelRequests = new Map();
+    const I18N_KEY = "_tw_i18n";
 
     let navGroupEl = null, catBtnEl = null, subnavEl = null, accountEl = null, rootEl = null;
     let lastSessionEl = null, observer = null, unsubscribe = null;
-    let frame = 0, generation = 0, measured = false;
+    let frame = 0, measured = false;
     let baseClasses = "", stateClasses = "", tabsSignature = "";
     const subButtons = new Map();
     // Compara palavras inteiras: "interactive" não conta como "active"
@@ -24,40 +23,19 @@
     }
     const isOurs = (el) => Boolean(el.closest("#tw-nav-group"));
     const normalize = (text) => (text || "").normalize("NFC").trim().toLocaleLowerCase();
-    function pageLanguage() {
-        const lang = doc.documentElement.lang || navigator.language || "en";
-        if (/^zh/i.test(lang)) return /tw|hk|hant/i.test(lang) ? "zh-TW" : "zh-CN";
-        return lang.split("-")[0].toLowerCase();
+    function languageKey(lang) {
+        if (/^zh/i.test(lang)) return /tw|hk|hant/i.test(lang) ? "zh-tw" : "zh-cn";
+        return String(lang || "en").split("-")[0].toLowerCase();
     }
-    function cachedLabels(lang) {
-        if (lang === "en") return ["account", "my account"];
-        if (labelCache.has(lang)) return labelCache.get(lang);
+    // Traduções gravadas pelo bookmarklet (vindas do bridge.html); nenhuma rede aqui
+    function accountLabels() {
+        const lang = languageKey(doc.documentElement.lang || navigator.language);
+        const labels = lang === "en" ? ["account", "my account"] : [];
         try {
-            const saved = JSON.parse(window.localStorage.getItem("tw-account-labels:" + lang));
-            if (Array.isArray(saved) && saved.length) return labelCache.set(lang, saved).get(lang);
-        } catch (_) { /* sem localStorage: fica só o cache em memória */ }
-        return null;
-    }
-    // Uma tentativa por idioma; qualquer falha (CSP, rede, limite) resulta em []
-    function fetchLabels(lang) {
-        if (!labelRequests.has(lang)) {
-            const translate = async (term) => {
-                const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl="
-                    + encodeURIComponent(lang) + "&dt=t&q=" + encodeURIComponent(term);
-                const response = await fetch(url);
-                if (!response.ok) throw new Error("HTTP " + response.status);
-                const data = await response.json();
-                return normalize(data[0].map((part) => part[0]).join(""));
-            };
-            labelRequests.set(lang, Promise.all(["Account", "My Account"].map(translate)).then((labels) => {
-                    labelCache.set(lang, labels);
-                    try {
-                        window.localStorage.setItem("tw-account-labels:" + lang, JSON.stringify(labels));
-                    } catch (_) { /* cache persistente é opcional */ }
-                    return labels;
-                }).catch(() => []));
-        }
-        return labelRequests.get(lang);
+            const saved = JSON.parse((TW.storage || window.localStorage).getItem(I18N_KEY));
+            if (saved && languageKey(saved.lang) === lang) labels.push(...saved.accountLabels.map(normalize));
+        } catch (_) { /* sem dados válidos: segue a detecção estrutural */ }
+        return labels;
     }
     // Só itens com ícone e texto; containers que englobam outros itens ficam de fora
     function findNavItems(root) {
@@ -79,40 +57,27 @@
     }
     // Ordem de confiança: ID interno, rótulo traduzido, posição
     function findAccountButton(sidebarRoot) {
-        const labels = cachedLabels(pageLanguage()) || [];
+        const labels = accountLabels();
         const roots = settingsRoots(sidebarRoot);
         const groups = roots.map(findNavItems).filter((items) => items.length);
         const all = groups.flat();
         const byId = all.find((el) => hasInternalId(el, /(^|_)my_account(_|$)|^_?account_?$/));
-        if (byId) return { el: byId, source: "id" };
+        if (byId) return byId;
         const byLabel = all.find((el) => labels.includes(normalize(el.textContent)));
-        if (byLabel) return { el: byLabel, source: "label" };
+        if (byLabel) return byLabel;
         // Item imediatamente anterior a "Dados e privacidade"
         for (const items of groups) {
             const privacy = items.findIndex((el) => hasInternalId(el, /data_(and_)?privacy|privacy_(and_)?safety/));
-            if (privacy > 0) return { el: items[privacy - 1], source: "position" };
+            if (privacy > 0) return items[privacy - 1];
         }
         // Último recurso: primeiro item de uma navegação de verdade
         for (const root of roots) {
             const selector = '[role="tablist"], nav, [class*="sidebar" i]';
             const nav = root.matches(selector) ? root : root.querySelector(selector);
             const first = nav && findNavItems(nav)[0];
-            if (first) return { el: first, source: "position" };
+            if (first) return first;
         }
         return null;
-    }
-    // Se a tradução chegar depois e apontar outro item, remonta no lugar certo
-    function refineWithTranslation(sidebarRoot) {
-        const lang = pageLanguage();
-        if (cachedLabels(lang)) return;
-        const ticket = generation;
-        fetchLabels(lang).then((labels) => {
-            if (ticket !== generation || !labels.length) return;
-            const found = findAccountButton(sidebarRoot);
-            if (!found || found.el === accountEl) return;
-            teardown();
-            mount(sidebarRoot);
-        });
     }
     // Sublista de "Conta", reconhecida pela estrutura (itens clicáveis sem ícone)
     function findNativeSublist(accountBtn) {
@@ -325,7 +290,6 @@
         for (const type of ["click", "keydown"]) rootEl[method + "EventListener"](type, onNativeActivate, true);
     }
     function teardown() {
-        generation++;
         cancelAnimationFrame(frame);
         frame = 0;
         observer?.disconnect();
@@ -343,9 +307,8 @@
         const stateApi = TW.settingsState;
         if (!stateApi || !stateApi.isDesktopPC()) return false;
         if (navGroupEl && navGroupEl.isConnected) return syncVisualState(), true;
-        const found = findAccountButton(explicitSidebar);
-        if (!found || !found.el.parentElement) return refineWithTranslation(explicitSidebar), false;
-        const accountBtn = found.el;
+        const accountBtn = findAccountButton(explicitSidebar);
+        if (!accountBtn || !accountBtn.parentElement) return false;
         teardown();
         doc.getElementById("tw-nav-group")?.remove();
         // Sobe enquanto o wrapper contiver apenas "Conta" e a sublista dela
@@ -377,7 +340,6 @@
             if ((stateApi.getState() || {}).activeTab !== DEFAULT_TAB) stateApi.selectTab(DEFAULT_TAB);
         }
         syncVisualState();
-        if (found.source !== "id") refineWithTranslation(explicitSidebar);
         return true;
     }
     function destroy() {
