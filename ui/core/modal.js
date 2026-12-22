@@ -2,13 +2,13 @@
     const TW = (window.TW = window.TW || {});
     const { doc, el, icon, openSelects, hideTip } = TW;
 
-    // Desenho da engrenagem (o mesmo do mkGear em dom.js)
-    const GEAR_PATH = '<path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>';
+    // O mesmo raio do TacyWeb nas Configurações (sidebar.js)
+    const BOLT = '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="currentColor"/>';
 
     // Criado pelo parser de HTML: o namespace SVG sai correto sem escrever a URL
-    function gearSvg() {
+    function boltSvg() {
         const tpl = doc.createElement("template");
-        tpl.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">' + GEAR_PATH + "</svg>";
+        tpl.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24">' + BOLT + "</svg>";
         return tpl.content.firstChild;
     }
 
@@ -29,7 +29,7 @@
     closeBtn.innerHTML = icon ? icon("x", 16) : "✕";
 
     const brand = el("div", { className: "du-brand" }, [
-        el("span", { className: "du-g" }, [gearSvg()]),
+        el("span", { className: "du-g" }, [boltSvg()]),
         el("div", { className: "du-title" }, ["TacyWeb"])
     ]);
 
@@ -146,12 +146,19 @@
 
     // ---- Botão "TacyWeb" na navegação: cópia do item nativo "Missões" ----
     const QUEST_LABELS = ["missões", "missôes", "missions", "quests"];
-    const INTERACTIVE = 'a, [class*="interactive" i], [class*="link_"]';
 
-    // Só o estado selecionado precisa de CSS; normal e hover vêm das classes nativas
+    // Um único fundo: zera todos e pinta só a linha marcada com data-du-row
     const style = el("style", { id: "du-nav-style" });
     style.textContent = `
         #du-nav-item { cursor: pointer; }
+        #du-nav-item, #du-nav-item *, #du-nav-item *::before, #du-nav-item *::after {
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+        #du-nav-item :focus:not(:focus-visible) { outline: none !important; }
+        #du-nav-item [data-du-row]:hover {
+            background: var(--background-modifier-hover, var(--background-mod-subtle, rgba(151, 151, 159, 0.12))) !important;
+        }
         #du-nav-item.du-on [data-du-row] {
             background: var(--background-modifier-selected, var(--background-mod-strong, rgba(151, 151, 159, 0.24))) !important;
         }
@@ -186,7 +193,7 @@
         if (svg) {
             // Mantém classe e tamanho do ícone nativo; troca só o desenho
             svg.setAttribute("viewBox", "0 0 24 24");
-            svg.innerHTML = GEAR_PATH;
+            svg.innerHTML = BOLT;
         }
 
         const walker = doc.createTreeWalker(item, NodeFilter.SHOW_TEXT);
@@ -198,7 +205,8 @@
             done = true;
         }
 
-        const target = item.querySelector(INTERACTIVE) || item;
+        // A linha é o wrapper "interactive"; o link só entra se ele não existir
+        const target = item.querySelector('[class*="interactive" i]') || item.querySelector("a") || item;
         target.setAttribute("data-du-row", "");
         target.setAttribute("role", "button");
         target.setAttribute("tabindex", "0");
