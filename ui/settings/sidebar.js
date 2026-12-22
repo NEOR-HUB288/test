@@ -9,7 +9,7 @@
     let subnavEl = null;
     let accountEl = null;
     let rootEl = null;
-    let lastListEl = null;
+    let lastSessionEl = null;
     let observer = null;
     let unsubscribe = null;
     let frame = 0;
@@ -104,6 +104,13 @@
         }
     }
 
+    function openTacyWeb(api) {
+        const first = (api.getSubcategories()[0] || {}).id;
+        const tab = (api.getState() || {}).activeTab || first || "perfil";
+        api.openCategory(tab);
+        if (!(api.getState() || {}).isCategoryOpen) api.selectTab(tab);
+    }
+
     function buildNavBlock(accountBtn) {
         const classes = [...accountBtn.classList];
         baseClasses = classes.filter((c) => !isStateClass(c)).join(" ");
@@ -121,7 +128,7 @@
         if (catBtnEl.tagName !== "BUTTON") catBtnEl.setAttribute("role", accountBtn.getAttribute("role") || "button");
         setNativeText(catBtnEl, "TacyWeb");
         applyTacyIcon(catBtnEl.querySelector("svg"));
-        onActivate(catBtnEl, (api) => api.openCategory());
+        onActivate(catBtnEl, openTacyWeb);
 
         subnavEl = doc.createElement("div");
         subnavEl.className = "tw-sublist";
@@ -170,13 +177,12 @@
         }
     }
 
-    // Regras sobre o DOM do Discord: barrinha de 20px e sublistas ocultas com TacyWeb aberta
+    // Esconde a árvore nativa expandida enquanto TacyWeb está aberta
     function injectNativeStyle() {
         if (doc.getElementById("tw-native-style")) return;
         const sheet = doc.createElement("style");
         sheet.id = "tw-native-style";
         sheet.textContent = `
-            [class*="subnav_"] > [class*="track_"] > [class*="thumb_"] { height: 20px !important; }
             [data-tw-open] [class*="subnavContainer_"] { display: none !important; }`;
         doc.head.appendChild(sheet);
     }
@@ -228,7 +234,7 @@
 
     function syncVisualState(snapshot) {
         if (!navGroupEl || !catBtnEl) return;
-        const current = snapshot || (TW.settingsState && TW.settingsState.getState());
+        const current = (TW.settingsState && TW.settingsState.getState()) || snapshot;
         if (!current) return;
         const isOpen = Boolean(current.isCategoryOpen);
 
@@ -338,8 +344,9 @@
         });
 
         // Abre em "Perfil" só numa barra nova, não num re-render da mesma
-        if (lastListEl !== list) {
-            lastListEl = list;
+        const session = list.closest('[role="dialog"], [aria-modal="true"]') || rootEl;
+        if (lastSessionEl !== session) {
+            lastSessionEl = session;
             stateApi.openCategory("perfil");
         }
         syncVisualState();
@@ -349,7 +356,7 @@
     function destroy() {
         teardown();
         doc.getElementById("tw-native-style")?.remove();
-        lastListEl = null;
+        lastSessionEl = null;
     }
 
     TW.settingsSidebar = { mount, syncVisualState, destroy };
