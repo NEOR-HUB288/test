@@ -1,7 +1,7 @@
 (() => {
     const TW = (window.TW = window.TW || {});
     const doc = document;
-    const SVG_NS = "http://w3.org";
+    const SVG_NS = "http://www.w3.org/2000/svg";
 
     // Limpa instâncias antigas caso o script seja reinjetado
     ["dt-toasts", "dt-jobs", "dt-tip", "dt-modalbg", "dt-ui-style"].forEach((id) => {
