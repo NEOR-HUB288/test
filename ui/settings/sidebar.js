@@ -170,6 +170,17 @@
         }
     }
 
+    // Regras sobre o DOM do Discord: barrinha de 20px e sublistas ocultas com TacyWeb aberta
+    function injectNativeStyle() {
+        if (doc.getElementById("tw-native-style")) return;
+        const sheet = doc.createElement("style");
+        sheet.id = "tw-native-style";
+        sheet.textContent = `
+            [class*="subnav_"] > [class*="track_"] > [class*="thumb_"] { height: 20px !important; }
+            [data-tw-open] [class*="subnavContainer_"] { display: none !important; }`;
+        doc.head.appendChild(sheet);
+    }
+
     // Liga o anel de foco só para quem navega pelo teclado
     function onInputMode(e) {
         if (!navGroupEl) return;
