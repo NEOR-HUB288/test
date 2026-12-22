@@ -147,22 +147,15 @@
     // ---- Botão "TacyWeb" na navegação: cópia do item nativo "Missões" ----
     const QUEST_LABELS = ["missões", "missôes", "missions", "quests"];
 
-    // Um único fundo: zera todos e pinta só a linha marcada com data-du-row
+    // Normal e hover são 100% nativos; o CSS abaixo cuida só do selecionado
     const style = el("style", { id: "du-nav-style" });
     style.textContent = `
         #du-nav-item { cursor: pointer; }
-        #du-nav-item, #du-nav-item *, #du-nav-item *::before, #du-nav-item *::after {
-            background: transparent !important;
-            box-shadow: none !important;
-        }
-        #du-nav-item :focus:not(:focus-visible) { outline: none !important; }
-        #du-nav-item [data-du-row]:hover {
-            background: var(--background-modifier-hover, var(--background-mod-subtle, rgba(151, 151, 159, 0.12))) !important;
-        }
-        #du-nav-item.du-on [data-du-row] {
+        #du-nav-item :focus:not(:focus-visible) { outline: none !important; box-shadow: none !important; }
+        #du-nav-item[data-du-row].du-on, #du-nav-item.du-on [data-du-row] {
             background: var(--background-modifier-selected, var(--background-mod-strong, rgba(151, 151, 159, 0.24))) !important;
         }
-        #du-nav-item.du-on [data-du-row], #du-nav-item.du-on [data-du-row] * {
+        #du-nav-item.du-on, #du-nav-item.du-on * {
             color: var(--interactive-active, var(--interactive-text-active, #fff)) !important;
         }`;
     doc.head.appendChild(style);
@@ -172,6 +165,20 @@
         const node = byRoute || [...doc.querySelectorAll('nav a, nav li, [class*="channel_"]')]
             .find((n) => QUEST_LABELS.includes((n.textContent || "").trim().toLowerCase()));
         return node && (node.closest("li") || node.closest('[class*="channel_"]') || node);
+    }
+
+    // Com o mouse em cima, o elemento com fundo é o que o Discord pinta:
+    // o estado selecionado passa para ele e fica com o mesmo tamanho
+    function adoptNativeBox(item) {
+        if (item.classList.contains("du-on")) return;
+        const painted = [item, ...item.querySelectorAll("*")].find((node) => {
+            const color = getComputedStyle(node).backgroundColor;
+            return color && color !== "transparent" && !/(,|\/)\s*0\)$/.test(color);
+        });
+        if (!painted) return;
+        item.removeAttribute("data-du-row");
+        item.querySelector("[data-du-row]")?.removeAttribute("data-du-row");
+        painted.setAttribute("data-du-row", "");
     }
 
     function createNavItem(row) {
@@ -205,14 +212,14 @@
             done = true;
         }
 
-        // A linha é o wrapper "interactive"; o link só entra se ele não existir
         const target = item.querySelector('[class*="interactive" i]') || item.querySelector("a") || item;
-        target.setAttribute("data-du-row", "");
+        target.setAttribute("data-du-row", ""); // padrão até o primeiro clique com o mouse
         target.setAttribute("role", "button");
         target.setAttribute("tabindex", "0");
         const run = (e) => {
             e.preventDefault();
             e.stopPropagation();
+            adoptNativeBox(item);
             togglePanel();
         };
         item.addEventListener("click", run);
@@ -227,7 +234,7 @@
         if (!item) return;
         const open = panel.classList.contains("open");
         item.classList.toggle("du-on", open);
-        item.querySelector("[data-du-row]")?.setAttribute("aria-pressed", String(open));
+        item.querySelector('[role="button"]')?.setAttribute("aria-pressed", String(open));
     }
 
     function bindSidebarButton() {
